@@ -100,6 +100,16 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("GET /ui/app.js", s.asset)
 	mux.HandleFunc("GET /ui/style.css", s.asset)
 	mux.HandleFunc("GET /ui/audio.mjs", s.asset)
+	mux.HandleFunc("GET /ui/game-ui.mjs", s.asset)
+	mux.HandleFunc("GET /ui/roles.mjs", s.asset)
+	mux.HandleFunc("GET /ui/assets/{name}", func(w http.ResponseWriter, r *http.Request) {
+		switch r.PathValue("name") {
+		case "roles.png", "pt-serif.ttf", "pt-sans.ttf", "pt-sans-bold.ttf":
+			s.asset(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
 	mux.HandleFunc("GET /ui/audio/{name}", s.audioAsset)
 	mux.HandleFunc("POST /api/session", s.sessionHandler)
 	mux.HandleFunc("GET /api/view", s.viewHandler)

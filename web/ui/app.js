@@ -1,4 +1,5 @@
 import {AudioPlayer} from './audio.mjs';
+import {GameUI} from './game-ui.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 let currentView;
@@ -13,6 +14,7 @@ function api(path, options = {}) { return fetch(path,{...options,headers:{...opt
 function notice(message) { $('#notice').textContent = message; }
 const voice = new AudioPlayer({
   onFinished: async cue => {
+    $('#lab-audio-status').classList.remove('error');
     if (cue.preview) {
       if (cue.purpose === 'resume') {
         if (document.hidden || currentView?.lab?.execution !== 'PAUSED') return;
@@ -37,7 +39,8 @@ const voice = new AudioPlayer({
     }
   },
   onError: (error, cue) => {
-    $('#lab-audio-status').textContent = `Ошибка звука: ${error.message}`;
+    $('#lab-audio-status').classList.add('error');
+    $('#lab-audio-status').textContent = `Ошибка звука: ${error.message}. Партия не продолжится до успешного воспроизведения.`;
     if (!cue.preview && currentView?.lab?.cue?.id === cue.id) command('testPause').catch(() => {});
   },
 });
@@ -83,7 +86,7 @@ function renderFields(fields) {
         pathSet(draft, field.path, value); markDirty(label);
       });
       label.append(caption, control);
-      if (field.help) { const help = document.createElement('small'); help.textContent = field.help; label.append(help); }
+      if (field.help || field.path==='day.speechesEnabled') { const help = document.createElement('small'); help.textContent = field.path==='day.speechesEnabled'?'В начале каждого дня живые игроки по очереди получают время высказать своё мнение. Длительность задаётся в настройке «Индивидуальная речь, с». Затем — общее обсуждение, если оно включено.':field.help; label.append(help); }
       const dependency=document.createElement('small');dependency.className='dependency';label.append(dependency);
       grid.append(label);
     }
@@ -142,54 +145,15 @@ function renderDiagnostics(data) {
   const edges = $('#edge-list'); edges.replaceChildren();
   for (const e of [...data.edges].reverse()) { const row = document.createElement('div'); row.textContent = `${e.connectionId} · ${e.channel}${e.action ? ' → ' + e.action : ''} · #${e.sequence}`; edges.append(row); }
 }
-const gameRoles={civilian:'Мирный',mafia:'Мафиози',doctor:'Доктор',detective:'Комиссар',kamikaze:'Камикадзе',maniac:'Маньяк',don:'Дон',immortal:'Бессмертный'};
-const phaseNames={DEAL:'Тайная раздача',READY:'Готовность',INTRO_NIGHT:'Знакомство мафии',DAY_SPEECHES:'Дневные речи',DAY_DISCUSSION:'Обсуждение',DAY_NOMINATIONS:'Выдвижение',DAY_DEFENSE:'Оправдание',DAY_VOTE:'Дневное голосование',DAY_RUNOFF_DISCUSSION:'Обсуждение перед переголосованием',DAY_RESULT:'Итог дня',NIGHT_SLEEP:'Все засыпают',NIGHT_ROLE_ACTION:'Ночное действие',NIGHT_ROLE_RESULT:'Приватный результат проверки',NIGHT_ROLE_SLEEP:'Роль засыпает',MORNING_RESULT:'Утро',KAMIKAZE_ACTION:'Ответ камикадзе',FAREWELL:'Последнее слово',OUTCOME_ANNOUNCEMENT:'Итог этапа',GAME_OVER:'Конец партии'};
-const resultNames={mafia:'МАФИЯ',not_mafia:'НЕ МАФИЯ',city:'ГОРОД',maniac:'МАНЬЯК',detective:'КОМИССАР',not_detective:'НЕ КОМИССАР',not_performed:'Проверка не выполнена'};
+const gameUI = new GameUI({send:command, changed:async()=>{const response=await api('/api/view');if(!response.ok)throw new Error('Не удалось обновить партию.');receive(await response.json());},notice});
 function renderLab(lab) {
-  $('#lab-tab').hidden = !lab;
-  if (!lab) {voice.stop();return;}
-  lastLabUpdate=Date.now();
-  voice.sync(document.hidden ? null : lab.cue);
-  $('#lab-sound-check').disabled=lab.active && lab.execution==='RUNNING' && lab.phase!=='GAME_OVER';
-  $('#lab-start').disabled=lab.active && lab.phase!=='GAME_OVER';
-  $('#lab-pause').disabled=!lab.active || lab.execution!=='RUNNING' || lab.phase==='GAME_OVER';
-  $('#lab-resume').disabled=!lab.active || lab.execution!=='PAUSED';
-  $('#lab-abort').disabled=!lab.active || lab.phase==='GAME_OVER';
-  $('#lab-fault').hidden=!lab.fault;$('#lab-fault').textContent=lab.fault || '';
-  const status=lab.active ? `${phaseNames[lab.phase] || lab.phase} · ${lab.execution==='RUNNING'?'идёт':lab.execution==='PAUSED'?'пауза':'безопасная остановка'} · День ${lab.day}, ночь ${lab.night} · ревизия ${lab.revision}` : 'Тестовая партия не создана. Сохраните настройки и создайте её.';
-  $('#lab-status').textContent=status;
-  const dealPlayer=lab.players.find(player=>player.seat===lab.dealSeat);
-  const dealHelp=$('#lab-deal-help');
-  dealHelp.hidden=lab.phase!=='DEAL' || lab.execution!=='RUNNING' || document.hidden;
-  const dealRemote=`P${String(lab.dealSeat).padStart(2,'0')}`;
-  dealHelp.textContent=dealHelp.hidden?'':!dealPlayer?.name
-    ? `Игрок ${lab.dealSeat} из ${lab.players.length}: введите имя ниже и нажмите «Записать имя». Затем появится роль.`
-    : lab.cardVisible
-      ? `Игрок ${lab.dealSeat} из ${lab.players.length}: запомните роль и подтвердите её кнопкой OK на ${dealRemote}. В стандартном профиле это B4. После подтверждения появится ввод имени следующего игрока.`
-      : `Карточка игрока №${lab.dealSeat} скрыта. Имя сохранено, но роль ещё не подтверждена. Выберите ${dealRemote} в панели ниже: нажмите Назад, чтобы снова открыть роль, затем OK, пока карточка видна. В стандартном профиле: B3 → B4. После этого можно записать следующего игрока.`;
-
-  $('#lab-name-form').hidden=lab.phase!=='DEAL' || lab.execution!=='RUNNING' || Boolean(dealPlayer?.name);
-  $('#lab-name-form label').firstChild.textContent=`Имя игрока №${lab.dealSeat}`;
-  const card=$('#lab-card');card.hidden=document.hidden || !lab.cardVisible || !lab.cardRole || lab.execution!=='RUNNING';
-  card.textContent=card.hidden?'':`Только для места №${lab.dealSeat}: ${gameRoles[lab.cardRole] || lab.cardRole}. Нажмите OK на P${String(lab.dealSeat).padStart(2,'0')}, когда запомнили роль. Если карточка скрылась — нажмите Назад.`;
-  const privateBox=$('#lab-private');privateBox.hidden=document.hidden || lab.execution!=='RUNNING' || (!lab.window && card.hidden);
-  const windowBox=$('#lab-window');windowBox.replaceChildren();
-  const w=!document.hidden && lab.execution==='RUNNING'?lab.window:null;
-  if(w){
-    const title=document.createElement('h3');title.textContent=`${phaseNames[lab.phase] || w.kind}${w.role?' · '+(gameRoles[w.role] || w.role):''}${w.actor?' · место №'+w.actor:''}`;windowBox.append(title);
-    const info=document.createElement('p');info.textContent=`${w.status==='announcing'?'Идёт голосовое объявление':'Окно ввода открыто'} · осталось ${Math.ceil(w.remainingMs/1000)} с`;windowBox.append(info);
-    if(w.actors?.length){const actor=document.createElement('p');actor.textContent=`Тестовые активные пульты: ${w.actors.map(seat=>'P'+String(seat).padStart(2,'0')).join(', ')}`;windowBox.append(actor);}
-    if(w.candidates?.length){const options=document.createElement('p');options.textContent=`Допустимые места для проверки: ${w.candidates.join(', ')}. Выбор: B2/B1 или номерная кнопка, затем B4.`;windowBox.append(options);}
-    if(w.result){const result=document.createElement('p');result.textContent=`Приватный результат (тест): ${resultNames[w.result] || w.result}`;windowBox.append(result);}
-    if(w.actors?.length){const rows=document.createElement('div');rows.className='lab-decisions';for(const seat of w.actors){const row=document.createElement('p');const decision=w.decisions?.[seat];const draft=w.drafts?.[seat];row.textContent=`P${String(seat).padStart(2,'0')}: ${decision?`принято — ${decision.reason}${decision.target?' №'+decision.target:''}`:draft===undefined?'не выбрано':draft===0?'выбран пропуск':'выбрано №'+draft}`;rows.append(row);}windowBox.append(rows);}
-  }
-  $('#lab-clock-controls').hidden=!w;
-  $('#lab-skip').disabled=!w || w.status!=='active';
-  const players=$('#lab-players');players.replaceChildren();
-  for(const p of lab.players){const item=document.createElement('div');item.className='device';const heading=document.createElement('h3');heading.textContent=`№${p.seat} · P${String(p.seat).padStart(2,'0')} · ${p.name || 'имя не записано'}`;const line=document.createElement('p');line.textContent=`${p.alive?'Жив':'Выбыл'} · ${p.ready?'готов':'не готов'}${lab.finalRoles?.[p.seat]?' · '+(gameRoles[lab.finalRoles[p.seat]] || lab.finalRoles[p.seat]):''}`;item.append(heading,line);players.append(item);}
-  const context=`${lab.gameId}/${lab.phase}/${lab.dealSeat}/${w?.id || 0}/${lab.players.filter(p=>p.ready).length}`;
-  if(context!==lastLabContext){lastLabContext=context;const recommended=lab.phase==='DEAL'?lab.dealSeat:lab.phase==='READY'?lab.players.find(p=>!p.ready)?.seat:w?.actor || w?.actors?.find(seat=>!w.decisions?.[seat]);if(recommended)$('#lab-sim-device').value=String(recommended);}
+ $('#lab-tab').hidden=!lab;
+ if(!lab){voice.stop();return;}
+ lastLabUpdate=Date.now();
+ voice.sync(document.hidden?null:lab.cue);
+ gameUI.render(lab,currentView.config);
 }
+
 function receive(view) {
   currentView = view;
   $('#stage').textContent = view.stage;
@@ -237,8 +201,6 @@ function initControls() {
   bind('#reset-config','click',async () => { if (!confirm('Восстановить значения по умолчанию?'))return;try { await command('loadPreset',{name:'Домашняя, 7'});dirty=false;await refresh();notice('Значения по умолчанию восстановлены.'); } catch(e) { notice(e.message); } });
   const simSelect=$('#sim-device');for(let i=1;i<=15;i++)simSelect.append(option(String(i),`P${String(i).padStart(2,'0')}`));
   const buttons=$('#sim-buttons');for(let i=1;i<=17;i++) { const button=document.createElement('button');button.type='button';button.textContent=`B${i}`;button.addEventListener('click',async () => { await tap(`B${i}`); });buttons.append(button); }
-  const labSelect=$('#lab-sim-device');for(let i=1;i<=15;i++)labSelect.append(option(String(i),`P${String(i).padStart(2,'0')}`));
-  const labButtons=$('#lab-sim-buttons');for(let i=1;i<=17;i++){const button=document.createElement('button');button.type='button';button.textContent=`B${i}`;button.addEventListener('click',async()=>{button.disabled=true;try{await tap(`B${i}`,Number(labSelect.value),140);}finally{button.disabled=false;}});labButtons.append(button);}
   const labCommand=async(type,detail={})=>{try{await command(type,detail);return true;}catch(error){notice(error.message);return false;}};
   bind('#lab-start','click',()=>labCommand('startTestGame'));
   bind('#lab-pause','click',async()=>{voice.stop();if(await labCommand('testPause')){if(!document.hidden && currentView?.lab?.pauseClip)voice.preview(currentView.lab.pauseClip,'pause');}else{refresh().catch(error=>notice(error.message));}});
@@ -251,9 +213,7 @@ function initControls() {
   $('#sim-panel').tabIndex=0;
   $('#sim-panel').addEventListener('keydown',event => { if (['INPUT','SELECT','BUTTON'].includes(event.target.tagName)) return;const channel=keys[event.key];if(channel&&!event.repeat){event.preventDefault();command('simulate',{index:Number(simSelect.value),channel,down:true}).catch(e=>notice(e.message));} });
   $('#sim-panel').addEventListener('keyup',event => {const channel=keys[event.key];if(channel){event.preventDefault();command('simulate',{index:Number(simSelect.value),channel,down:false}).catch(e=>notice(e.message));} });
-  $('#lab-sim-panel').tabIndex=0;
-  $('#lab-sim-panel').addEventListener('keydown',event=>{if(['INPUT','SELECT','BUTTON'].includes(event.target.tagName))return;const channel=keys[event.key];if(channel&&!event.repeat){event.preventDefault();command('simulate',{index:Number(labSelect.value),channel,down:true}).catch(e=>notice(e.message));}});
-  $('#lab-sim-panel').addEventListener('keyup',event=>{const channel=keys[event.key];if(channel){event.preventDefault();command('simulate',{index:Number(labSelect.value),channel,down:false}).catch(e=>notice(e.message));}});
+
 }
 async function tap(channel,index=Number($('#sim-device').value),prepareMs=0) { try {if(prepareMs)await new Promise(resolve=>setTimeout(resolve,prepareMs));await command('simulate',{index,channel,down:true});await new Promise(resolve=>setTimeout(resolve,80));await command('simulate',{index,channel,down:false}); } catch(e) { notice(e.message); } }
 async function start() {
@@ -267,10 +227,11 @@ async function start() {
   }
   const response=await api('/api/view');if(!response.ok)throw new Error('Нет управляющей сессии. Запустите приложение снова.');
   receive(await response.json());
+  if(currentView.lab)$('#lab-tab').click();
   streamEvents();
   setInterval(()=>api('/api/heartbeat',{method:'POST'}).catch(()=>{}),1000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;voice.stop();$('#lab-private').hidden=true;$('#lab-card').textContent='';$('#lab-window').replaceChildren();if(currentView?.lab?.active && currentView.lab.execution==='RUNNING')command('testPause').catch(()=>{});});
-  setInterval(()=>{if(currentView?.lab?.active && Date.now()-lastLabUpdate>3500)$('#lab-private').hidden=true;},1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;voice.stop();gameUI.connection(true);if(currentView?.lab?.active && currentView.lab.execution==='RUNNING')command('testPause').catch(()=>{});});
+  setInterval(()=>{if(currentView?.lab?.active && currentView.lab.execution==='RUNNING' && Date.now()-lastLabUpdate>3500)gameUI.connection(true);},1000);
 }
 async function streamEvents() {
   for (;;) {
@@ -282,8 +243,8 @@ async function streamEvents() {
         buffer+=decoder.decode(value,{stream:true});
         let cut;while((cut=buffer.indexOf('\n\n'))>=0) {const chunk=buffer.slice(0,cut);buffer=buffer.slice(cut+2);const line=chunk.split('\n').find(part=>part.startsWith('data: '));if(line)receive(JSON.parse(line.slice(6)));}
       }
-      notice('Соединение с приложением прервано. Переподключение…');
-    } catch (error) { notice(`Соединение: ${error.message}. Повтор…`); }
+      gameUI.connection(true);notice('Соединение с приложением прервано. Переподключение…');
+    } catch (error) { gameUI.connection(true);notice(`Соединение: ${error.message}. Повтор…`); }
     await new Promise(resolve=>setTimeout(resolve,1000));
   }
 }

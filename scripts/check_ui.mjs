@@ -94,7 +94,7 @@ async function command(type, details = {}) {
   );
 }
 async function until(fn, label) {
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 900; i++) {
     if (await fn()) return;
     await wait(100);
   }
@@ -177,7 +177,10 @@ try {
   );
   let v = await view();
   let c = v.presets["Домашняя, 5"];
-  c.start.mafiaIntroduction = false;
+  c.start.mafiaIntroduction = true;
+  c.timers.mafiaIntroductionSec = 5;
+  c.timers.sleepSec = 1;
+  c.timers.roleSleepSec = 1;
   c.day.discussionEnabled = false;
   c.defense.enabled = false;
   c.voting.candidateSource = "all_alive";
@@ -193,7 +196,9 @@ try {
   await page.locator("#lab-start").click();
   await deal(5);
   await until(
-    async () => (await view()).lab.window?.status === "active",
+    async () =>
+      (await view()).lab.phase === "DAY_VOTE" &&
+      (await view()).lab.window?.status === "active",
     "vote audio",
   );
   await page.locator("#lab-sim-device").selectOption("1");
@@ -250,7 +255,12 @@ try {
     await screenshot(`pause-${width}`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator("#lab-resume").click();
+  // Buffering may take longer than the old five-second watchdog allowance.
+  await page.route("**/ui/audio/technical_resume.wav", async (route) => {
+    await wait(6500);
+    await route.continue();
+  });
+  await page.locator("#lab-resume").dblclick();
   await until(
     async () => (await view()).lab.execution === "RUNNING",
     "resume audio",
@@ -264,8 +274,34 @@ try {
   // Navigation must safely pause and preserve accepted decisions.
   await page.reload();
   await page.locator("#lab-tab").waitFor({ state: "visible" });
-  await until(async () => (await view()).lab.execution === "PAUSED", "active reload pauses safely");
+  await until(
+    async () => (await view()).lab.execution === "PAUSED",
+    "active reload pauses safely",
+  );
   assert.equal((await view()).lab.players[0].decision.target, 2);
+  await page.unroute("**/ui/audio/technical_resume.wav");
+  await page.locator("#lab-resume").click();
+  await until(
+    async () =>
+      (await view()).lab.window?.status === "active" &&
+      (await view()).lab.execution === "RUNNING",
+    "resume after reload",
+  );
+  await page.locator("#lab-skip").click();
+  await until(
+    async () => (await view()).lab.window?.kind === "vote_feedback",
+    "vote feedback",
+  );
+  const feedback = (await view()).lab;
+  assert.deepEqual(
+    feedback.cue.clips.map((c) => c.id),
+    ["vote_pass_2", "vote_timeout_3", "vote_timeout_4", "vote_timeout_5"],
+  );
+  assert.equal(feedback.players[0].decision.target, 2);
+  await until(
+    async () => (await view()).lab.window?.kind !== "vote_feedback",
+    "spoken feedback finishes",
+  );
   await page.locator("#lab-abort").click();
   await until(async () => (await view()).lab.phase === "GAME_OVER", "abort");
   v = await view();
@@ -321,7 +357,7 @@ try {
   assert.equal(network.length, 0, "runtime contacted external resources");
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: real audio, role autohide/reveal, 5/15 players, vote/pass/clear, frozen pause timer, resume/active reload, five night roles, responsive screens, offline resources; " +
+    "PASS: real audio, opening sequence, delayed resume/double click, vote feedback, role autohide/reveal, 5/15 players, vote/pass/clear, frozen pause timer, resume/active reload, five night roles, responsive screens, offline resources; " +
       out,
   );
 } finally {

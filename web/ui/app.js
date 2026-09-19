@@ -382,6 +382,14 @@ function renderLab(lab) {
 }
 
 function receive(view) {
+  // SSE and explicit refresh requests may finish out of order. An older
+  // snapshot must never interrupt narration or resurrect an earlier phase.
+  if (
+    view.lab?.gameId &&
+    view.lab.gameId === currentView?.lab?.gameId &&
+    view.lab.revision < currentView.lab.revision
+  )
+    return;
   currentView = view;
   $("#stage").textContent = view.stage;
   $("#mode").textContent =

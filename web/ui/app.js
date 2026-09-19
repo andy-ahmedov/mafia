@@ -88,8 +88,9 @@ function markDirty(label) {
   label.querySelector(".error")?.remove();
   updateDependencies();
 }
-function command(type, detail = {}) {
+function command(type, detail = {}, options = {}) {
   return api("/api/commands", {
+    ...options,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type, commandId: crypto.randomUUID(), ...detail }),
@@ -719,7 +720,7 @@ async function start() {
     voice.stop();
     gameUI.connection(true);
     if (currentView?.lab?.active && currentView.lab.execution === "RUNNING")
-      command("testPause").catch(() => {});
+      command("testPause", {}, { keepalive: true }).catch(() => {});
   });
   setInterval(() => {
     if (

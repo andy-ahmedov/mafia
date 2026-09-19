@@ -261,15 +261,10 @@ try {
   );
   assert.equal((await view()).lab.players[0].decision.target, 2);
   await wait(1000);
-  // Reload a deliberately paused game. Active reload has a separately tracked
-  // lifecycle failure (BUG-005); this acceptance run does not claim to fix it.
-  await page.locator("#lab-pause").click();
-  await until(
-    async () => (await view()).lab.execution === "PAUSED",
-    "pause before reload",
-  );
+  // Navigation must safely pause and preserve accepted decisions.
   await page.reload();
   await page.locator("#lab-tab").waitFor({ state: "visible" });
+  await until(async () => (await view()).lab.execution === "PAUSED", "active reload pauses safely");
   assert.equal((await view()).lab.players[0].decision.target, 2);
   await page.locator("#lab-abort").click();
   await until(async () => (await view()).lab.phase === "GAME_OVER", "abort");
@@ -326,7 +321,7 @@ try {
   assert.equal(network.length, 0, "runtime contacted external resources");
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: real audio, role autohide/reveal, 5/15 players, vote/pass/clear, frozen pause timer, resume/paused reload, five night roles, responsive screens, offline resources; " +
+    "PASS: real audio, role autohide/reveal, 5/15 players, vote/pass/clear, frozen pause timer, resume/active reload, five night roles, responsive screens, offline resources; " +
       out,
   );
 } finally {

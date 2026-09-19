@@ -393,6 +393,10 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid commandId", 400)
 		return
 	}
+	// Once authenticated and decoded, a command belongs to the server. A tab
+	// reload must not cancel its SQLite transaction or turn into SAFETY_STOP.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer cancel()
 	s.commandsMu.Lock()
 	defer s.commandsMu.Unlock()
 	s.mu.Lock()
@@ -412,7 +416,7 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		var c config.GameConfig
 		c, err = config.Decode(req.Config)
 		if err == nil {
-			err = s.store.SaveConfig(r.Context(), c)
+			err = s.store.SaveConfig(ctx, c)
 		}
 		if err == nil {
 			s.mu.Lock()
@@ -424,14 +428,14 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		c := s.config
 		s.mu.Unlock()
-		err = s.store.SavePreset(r.Context(), req.Name, c)
+		err = s.store.SavePreset(ctx, req.Name, c)
 		if err == nil {
 			s.mu.Lock()
 			s.configRevision++
 			s.mu.Unlock()
 		}
 	case "loadPreset":
-		v, loadErr := s.view(r.Context())
+		v, loadErr := s.view(ctx)
 		if loadErr != nil {
 			err = loadErr
 			break
@@ -441,7 +445,7 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 			err = errors.New("пресет не найден")
 			break
 		}
-		err = s.store.SaveConfig(r.Context(), c)
+		err = s.store.SaveConfig(ctx, c)
 		if err == nil {
 			s.mu.Lock()
 			s.config = c
@@ -465,26 +469,26 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 			s.mu.Lock()
 			c := s.config
 			s.mu.Unlock()
-			err = s.lab.start(r.Context(), c, req.CommandID)
+			err = s.lab.start(ctx, c, req.CommandID)
 		}
 	case "testInput":
 		if s.lab == nil {
 			err = errors.New("тестовый стенд выключен")
 		} else {
-			err = s.lab.semanticInput(r.Context(), req)
+			err = s.lab.semanticInput(ctx, req)
 		}
 	case "testCue":
 		if s.lab == nil {
 			err = errors.New("тестовый стенд выключен")
 		} else {
-			err = s.lab.finishCue(r.Context(), req.CommandID, req.WindowID, req.CueID)
+			err = s.lab.finishCue(ctx, req.CommandID, req.WindowID, req.CueID)
 		}
 	case "testName", "testSkip", "testPause", "testResume", "testAbort":
 		if s.lab == nil {
 			err = errors.New("тестовый стенд выключен")
 		} else {
 			kind := map[string]string{"testName": "name", "testSkip": "skip", "testPause": "pause", "testResume": "resume", "testAbort": "abort"}[req.Type]
-			err = s.lab.command(r.Context(), req.CommandID, kind, req.Name)
+			err = s.lab.command(ctx, req.CommandID, kind, req.Name)
 		}
 	default:
 		err = errors.New("неизвестная команда")

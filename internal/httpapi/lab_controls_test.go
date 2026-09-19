@@ -1,0 +1,108 @@
+package httpapi
+
+import (
+	"context"
+	"fmt"
+	"github.com/andy-ahmedov/mafia/internal/config"
+	"github.com/andy-ahmedov/mafia/internal/input"
+	"github.com/andy-ahmedov/mafia/internal/input/simulated"
+	"github.com/andy-ahmedov/mafia/internal/storage"
+	"path/filepath"
+	"testing"
+)
+
+func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
+	for _, preset := range []string{"Домашняя, 5", "Все роли, 15"} {
+		t.Run(preset, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			store, err := storage.Open(filepath.Join(t.TempDir(), "game.sqlite"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			p := input.Profile{ID: "sim:gamepad", Descriptor: "sim:gamepad", Mode: "four", Mapping: map[string]string{"B1": "PREV", "B2": "NEXT", "B3": "CANCEL", "B4": "CONFIRM"}}
+			r := input.NewRegistry(map[string]input.Profile{p.ID: p}, nil)
+			src := simulated.New()
+			go r.Run(ctx, src)
+			waitFor(t, func() bool { return len(r.Snapshot().Devices) == 15 })
+			l, err := newLab(ctx, store, r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer l.close()
+			c := config.Presets()[preset]
+			c.Start.MafiaIntroduction = false
+			c.Day.DiscussionEnabled = false
+			c.Defense.Enabled = false
+			c.Voting.CandidateSource = "all_alive"
+			c.Voting.InputMode = "simultaneous"
+			if err = l.start(ctx, c, "semantic-create"); err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			send := func(seat int, action string, target int) {
+				t.Helper()
+				n++
+				err := l.semanticInput(ctx, command{CommandID: fmt.Sprintf("semantic-%d", n), Context: l.project().Context, ConnectionID: fmt.Sprintf("sim-%02d", seat), Action: action, Target: target})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			for seat := 1; seat <= c.PlayerCount; seat++ {
+				if l.project().Players[seat-1].Role != "" {
+					t.Fatal("role exposed before deal")
+				}
+				if err = l.command(ctx, fmt.Sprintf("name-%d", seat), "name", fmt.Sprintf("Имя %d", seat)); err != nil {
+					t.Fatal(err)
+				}
+				if seat == 1 {
+					req := command{CommandID: "stale-confirm", Context: l.project().Context, ConnectionID: "sim-01", Action: "confirm"}
+					if err = l.command(ctx, "pause-deal", "pause", ""); err != nil {
+						t.Fatal(err)
+					}
+					if err = l.command(ctx, "resume-deal", "resume", ""); err != nil {
+						t.Fatal(err)
+					}
+					send(1, "reveal", 0)
+					if l.semanticInput(ctx, req) == nil {
+						t.Fatal("old context accepted after pause")
+					}
+				}
+				send(seat, "confirm", 0)
+			}
+			for seat := 1; seat <= c.PlayerCount; seat++ {
+				send(seat, "ready", 0)
+			}
+			v := l.project()
+			if v.Window == nil {
+				t.Fatal("missing vote")
+			}
+			if err = l.finishCue(ctx, "finish-vote-cue", v.Window.ID, v.Cue.ID); err != nil {
+				t.Fatal(err)
+			}
+			send(1, "select", 2)
+			send(1, "confirm", 0)
+			send(2, "pass", 0)
+			v = l.project()
+			if v.Players[0].Decision.Target != 2 || v.Players[1].Decision.Reason != "pass" {
+				t.Fatal("wrong decisions")
+			}
+			req := command{CommandID: "duplicate-vote", Context: v.Context, ConnectionID: "sim-03", Action: "pass"}
+			if err = l.semanticInput(ctx, req); err != nil {
+				t.Fatal(err)
+			}
+			rev := l.state().Revision
+			if err = l.semanticInput(ctx, req); err != nil || l.state().Revision != rev {
+				t.Fatal("duplicate applied twice")
+			}
+			if err = l.command(ctx, "pause-vote", "pause", ""); err != nil {
+				t.Fatal(err)
+			}
+			v = l.project()
+			if v.Window == nil || v.Window.RemainingMS <= 0 || len(v.Players[0].Controls.Actions) != 0 || v.Players[0].Decision.Target != 2 {
+				t.Fatal("paused view lost decision/time")
+			}
+		})
+	}
+}

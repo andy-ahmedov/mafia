@@ -20,6 +20,7 @@ import (
 // The lab is deliberately available only with --input=simulated. It is a
 // developer harness, not the public game view or a production input router.
 type lab struct {
+	actionMu      sync.Mutex
 	service       *match.Service
 	voice         *narration.Catalog
 	registry      *input.Registry
@@ -34,10 +35,18 @@ type lab struct {
 }
 
 type labPlayer struct {
-	Seat  int    `json:"seat"`
-	Name  string `json:"name"`
-	Alive bool   `json:"alive"`
-	Ready bool   `json:"ready"`
+	Seat          int            `json:"seat"`
+	Name          string         `json:"name"`
+	Alive         bool           `json:"alive"`
+	Ready         bool           `json:"ready"`
+	Role          string         `json:"role,omitempty"`
+	CardConfirmed bool           `json:"cardConfirmed"`
+	Controls      game.Controls  `json:"controls"`
+	Draft         *int           `json:"draft,omitempty"`
+	Decision      *game.Decision `json:"decision,omitempty"`
+	DecisionKind  string         `json:"decisionKind,omitempty"`
+	Result        string         `json:"result,omitempty"`
+	Active        bool           `json:"active"`
 }
 type labWindow struct {
 	ID          uint64                `json:"id"`
@@ -54,25 +63,29 @@ type labWindow struct {
 	DurationMS  int64                 `json:"durationMs"`
 }
 type labView struct {
-	Active      bool           `json:"active"`
-	GameID      string         `json:"gameId,omitempty"`
-	Revision    uint64         `json:"revision"`
-	Phase       string         `json:"phase,omitempty"`
-	Execution   string         `json:"execution,omitempty"`
-	Day         int            `json:"day"`
-	Night       int            `json:"night"`
-	DealSeat    int            `json:"dealSeat"`
-	CardVisible bool           `json:"cardVisible"`
-	CardRole    string         `json:"cardRole,omitempty"`
-	Players     []labPlayer    `json:"players"`
-	FinalRoles  map[int]string `json:"finalRoles,omitempty"`
-	Window      *labWindow     `json:"window,omitempty"`
-	Cue         *narration.Cue `json:"cue,omitempty"`
-	SoundCheck  narration.Clip `json:"soundCheck"`
-	PauseClip   narration.Clip `json:"pauseClip"`
-	ResumeClip  narration.Clip `json:"resumeClip"`
-	Outcome     string         `json:"outcome,omitempty"`
-	Fault       string         `json:"fault,omitempty"`
+	Context         string         `json:"context"`
+	CardRemainingMS int64          `json:"cardRemainingMs"`
+	CardDurationMS  int64          `json:"cardDurationMs"`
+	RoleCounts      map[string]int `json:"roleCounts"`
+	Active          bool           `json:"active"`
+	GameID          string         `json:"gameId,omitempty"`
+	Revision        uint64         `json:"revision"`
+	Phase           string         `json:"phase,omitempty"`
+	Execution       string         `json:"execution,omitempty"`
+	Day             int            `json:"day"`
+	Night           int            `json:"night"`
+	DealSeat        int            `json:"dealSeat"`
+	CardVisible     bool           `json:"cardVisible"`
+	CardRole        string         `json:"cardRole,omitempty"`
+	Players         []labPlayer    `json:"players"`
+	FinalRoles      map[int]string `json:"finalRoles,omitempty"`
+	Window          *labWindow     `json:"window,omitempty"`
+	Cue             *narration.Cue `json:"cue,omitempty"`
+	SoundCheck      narration.Clip `json:"soundCheck"`
+	PauseClip       narration.Clip `json:"pauseClip"`
+	ResumeClip      narration.Clip `json:"resumeClip"`
+	Outcome         string         `json:"outcome,omitempty"`
+	Fault           string         `json:"fault,omitempty"`
 }
 
 func newLab(ctx context.Context, store *storage.Store, registry *input.Registry) (*lab, error) {
@@ -112,6 +125,9 @@ func (l *lab) stamp() string {
 }
 
 func (l *lab) project() *labView {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
+	l.syncContext()
 	s := l.state()
 	l.mu.Lock()
 	fault := l.fault
@@ -123,8 +139,20 @@ func (l *lab) project() *labView {
 	if s.GameID == "" {
 		return v
 	}
+	v.Context = l.contextToken()
+	v.RoleCounts = map[string]int{}
+	v.CardDurationMS = int64(s.Config.Timers.RoleCardAutoHideSec) * 1000
+	if v.CardVisible {
+		v.CardRemainingMS = max(0, s.DealCardDeadlineMS-time.Now().UnixMilli())
+	}
 	for _, p := range s.Players {
-		v.Players = append(v.Players, labPlayer{p.Seat, p.Name, p.Alive, p.Ready})
+		player := labPlayer{Seat: p.Seat, Name: p.Name, Alive: p.Alive, Ready: p.Ready, CardConfirmed: p.CardConfirmed, Controls: s.Controls(p.Seat)}
+		v.RoleCounts[p.Role]++
+		if s.Phase != "DEAL" || p.CardConfirmed {
+			player.Role = p.Role
+		}
+		projectPlayerDecision(s, &player)
+		v.Players = append(v.Players, player)
 	}
 	if s.Phase == "GAME_OVER" {
 		v.FinalRoles = map[int]string{}
@@ -135,15 +163,15 @@ func (l *lab) project() *labView {
 	if s.Execution == "RUNNING" && s.Phase == "DEAL" && s.DealCardVisible && s.DealSeat >= 1 && s.DealSeat <= len(s.Players) {
 		v.CardRole = s.Players[s.DealSeat-1].Role
 	}
-	if w := s.Current(); w != nil && s.Execution == "RUNNING" {
+	if w := s.Current(); w != nil {
 		remaining := w.RemainingMS
 		if w.Status == "active" && s.Execution == "RUNNING" {
 			remaining = max(0, w.DeadlineMS-time.Now().UnixMilli())
 		}
 		v.Window = &labWindow{ID: w.ID, Kind: w.Kind, Role: w.Role, Actor: w.Actor, Actors: append([]int{}, w.Actors...), Candidates: append([]int{}, w.Candidates...), Drafts: w.Drafts, Decisions: w.Decisions, Result: w.Result, Status: w.Status, RemainingMS: remaining, DurationMS: w.DurationMS}
-		if cue, err := l.voice.ForState(s); err == nil {
+		if cue, err := l.voice.ForState(s); err == nil && s.Execution == "RUNNING" {
 			v.Cue = cue
-		} else {
+		} else if err != nil {
 			v.Fault = err.Error()
 		}
 	}
@@ -170,6 +198,8 @@ func (l *lab) syncContext() {
 }
 
 func (l *lab) command(ctx context.Context, commandID, kind, name string) error {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
 	s := l.state()
 	if s.GameID == "" {
 		return errors.New("тестовая партия не создана")
@@ -210,6 +240,8 @@ func (l *lab) command(ctx context.Context, commandID, kind, name string) error {
 }
 
 func (l *lab) finishCue(ctx context.Context, commandID string, windowID uint64, cueID string) error {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
 	if found, err := l.service.Receipt(ctx, commandID); err != nil {
 		return err
 	} else if found {
@@ -228,6 +260,8 @@ func (l *lab) finishCue(ctx context.Context, commandID string, windowID uint64, 
 }
 
 func (l *lab) start(ctx context.Context, c config.GameConfig, commandID string) error {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
 	devices := l.registry.Snapshot()
 	if devices.Fault != "" {
 		return errors.New("исправьте неисправность ввода до начала теста")
@@ -268,6 +302,8 @@ func (l *lab) start(ctx context.Context, c config.GameConfig, commandID string) 
 }
 
 func (l *lab) handleEdge(ctx context.Context, e input.Edge) {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
 	l.syncContext()
 	l.mu.Lock()
 	contextID := l.contextID
@@ -333,50 +369,57 @@ func (l *lab) run(ctx context.Context) {
 		case edge := <-l.edges:
 			l.handleEdge(ctx, edge)
 		case now := <-ticker.C:
-			s := l.state()
-			if s.GameID == "" || s.Execution != "RUNNING" || s.Phase == "GAME_OVER" {
-				continue
-			}
-			d := l.registry.Snapshot()
-			fault := d.Fault
-			if _, err := l.voice.ForState(s); err != nil {
-				fault = err.Error()
-			}
-			l.mu.Lock()
-			heartbeat := l.lastHeartbeat
-			l.mu.Unlock()
-			if now.Sub(heartbeat) > 3*time.Second {
-				fault = "потеряна связь с тестовым экраном"
-			}
-			for seat := 1; seat <= len(s.Players) && fault == ""; seat++ {
-				found := false
-				for _, device := range d.Devices {
-					if device.ConnectionID == fmt.Sprintf("sim-%02d", seat) {
-						found = true
-						break
-					}
-				}
-				if !found {
-					fault = "отключён назначенный виртуальный пульт"
-				}
-			}
-			if fault != "" {
-				l.mu.Lock()
-				l.fault = fault
-				l.mu.Unlock()
-				_, _ = l.service.Dispatch(ctx, game.Command{ID: fmt.Sprintf("lab-safety:%s:%d", l.runID, now.UnixNano()), GameID: s.GameID, Kind: "pause"}, now)
-				l.syncContext()
-				continue
-			}
-			l.mu.Lock()
-			l.fault = ""
-			l.mu.Unlock()
-			if err := l.service.Advance(ctx, now); err != nil && err.Error() != "stale window" {
-				l.mu.Lock()
-				l.fault = err.Error()
-				l.mu.Unlock()
-			}
-			l.syncContext()
+			l.tick(ctx, now)
 		}
 	}
+}
+
+func (l *lab) tick(ctx context.Context, now time.Time) {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
+
+	s := l.state()
+	if s.GameID == "" || s.Execution != "RUNNING" || s.Phase == "GAME_OVER" {
+		return
+	}
+	d := l.registry.Snapshot()
+	fault := d.Fault
+	if _, err := l.voice.ForState(s); err != nil {
+		fault = err.Error()
+	}
+	l.mu.Lock()
+	heartbeat := l.lastHeartbeat
+	l.mu.Unlock()
+	if now.Sub(heartbeat) > 3*time.Second {
+		fault = "потеряна связь с тестовым экраном"
+	}
+	for seat := 1; seat <= len(s.Players) && fault == ""; seat++ {
+		found := false
+		for _, device := range d.Devices {
+			if device.ConnectionID == fmt.Sprintf("sim-%02d", seat) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			fault = "отключён назначенный виртуальный пульт"
+		}
+	}
+	if fault != "" {
+		l.mu.Lock()
+		l.fault = fault
+		l.mu.Unlock()
+		_, _ = l.service.Dispatch(ctx, game.Command{ID: fmt.Sprintf("lab-safety:%s:%d", l.runID, now.UnixNano()), GameID: s.GameID, Kind: "pause"}, now)
+		l.syncContext()
+		return
+	}
+	l.mu.Lock()
+	l.fault = ""
+	l.mu.Unlock()
+	if err := l.service.Advance(ctx, now); err != nil && err.Error() != "stale window" {
+		l.mu.Lock()
+		l.fault = err.Error()
+		l.mu.Unlock()
+	}
+	l.syncContext()
 }

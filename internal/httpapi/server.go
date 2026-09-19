@@ -353,6 +353,9 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type command struct {
+	Context      string          `json:"context,omitempty"`
+	Action       string          `json:"action,omitempty"`
+	Target       int             `json:"target,omitempty"`
 	Type         string          `json:"type"`
 	CommandID    string          `json:"commandId"`
 	Config       json.RawMessage `json:"config,omitempty"`
@@ -453,6 +456,12 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 			c := s.config
 			s.mu.Unlock()
 			err = s.lab.start(r.Context(), c, req.CommandID)
+		}
+	case "testInput":
+		if s.lab == nil {
+			err = errors.New("тестовый стенд выключен")
+		} else {
+			err = s.lab.semanticInput(r.Context(), req)
 		}
 	case "testCue":
 		if s.lab == nil {

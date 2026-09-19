@@ -115,7 +115,7 @@ type Command struct {
 	WindowID uint64         `json:"windowId,omitempty"`
 	Actor    int            `json:"actor,omitempty"` // supplied only by a trusted internal adapter
 	Name     string         `json:"name,omitempty"`
-	Action   string         `json:"action,omitempty"` // PREV, NEXT, SEAT, CANCEL, CONFIRM
+	Action   string         `json:"action,omitempty"` // PREV, NEXT, SEAT, CANCEL, CONFIRM, PASS
 	Seat     int            `json:"seat,omitempty"`
 	CueID    string         `json:"cueId,omitempty"`
 	Timers   *config.Timers `json:"timers,omitempty"`

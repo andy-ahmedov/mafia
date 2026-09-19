@@ -712,6 +712,11 @@ func Apply(previous State, cmd Command, now time.Time) (State, error) {
 		w.Decisions[cmd.Actor] = Decision{Reason: "no_legal_target"}
 	} else {
 		switch cmd.Action {
+		case "PASS":
+			if !s.passAllowed(w) {
+				return State{}, errors.New("pass is not allowed")
+			}
+			w.Decisions[cmd.Actor] = Decision{Reason: "pass"}
 		case "CANCEL":
 			delete(w.Drafts, cmd.Actor)
 		case "SEAT":

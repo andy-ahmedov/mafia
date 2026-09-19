@@ -43,6 +43,10 @@ func (s *State) setPlan(stage string, windows []Window) {
 
 func phase(kind string) string {
 	switch kind {
+	case "game_start":
+		return "GAME_START"
+	case "intro_morning":
+		return "INTRO_MORNING"
 	case "intro":
 		return "INTRO_NIGHT"
 	case "speech":
@@ -55,6 +59,10 @@ func phase(kind string) string {
 		return "DAY_DEFENSE"
 	case "vote":
 		return "DAY_VOTE"
+	case "vote_feedback":
+		return "VOTE_FEEDBACK"
+	case "nomination_feedback":
+		return "NOMINATION_FEEDBACK"
 	case "runoff_discussion":
 		return "DAY_RUNOFF_DISCUSSION"
 	case "day_result":
@@ -80,11 +88,18 @@ func phase(kind string) string {
 }
 
 func (s *State) startAfterReady() {
+	t := s.timers()
+	windows := []Window{s.window("game_start", "", 0, 0, 7000, nil, nil)}
 	if s.Config.Start.MafiaIntroduction {
-		s.setPlan("intro", []Window{s.window("intro", "mafia", 0, 0, ms(s.timers().MafiaIntroductionSec), nil, nil)})
-		return
+		windows = append(windows,
+			s.window("night_sleep", "", 0, 0, ms(t.SleepSec), nil, nil),
+			s.window("intro", "mafia", 0, 0, ms(t.MafiaIntroductionSec), nil, nil),
+			s.window("role_sleep", "mafia", 0, 0, ms(t.RoleSleepSec), nil, nil))
+		if s.Config.Start.FirstPhase == "day" {
+			windows = append(windows, s.window("intro_morning", "", 0, 0, 0, nil, nil))
+		}
 	}
-	s.startFirstPhase()
+	s.setPlan("start", windows)
 }
 func (s *State) startFirstPhase() {
 	if s.Config.Start.FirstPhase == "night" {
@@ -449,14 +464,38 @@ func (s *State) finishCurrent(now time.Time) error {
 			s.PendingKamikaze = 0
 		}
 	}
+	// Announce uncounted choices before advancing or tallying. This is a
+	// durable, input-free window; accepted votes and the tally rules stay intact.
+	if w.Kind == "vote" || w.Kind == "nomination" {
+		missing := false
+		for _, d := range w.Decisions {
+			missing = missing || d.Reason != "confirmed"
+		}
+		if missing {
+			feedback := s.window(w.Kind+"_feedback", "", w.Actor, w.Round, 0, nil, nil)
+			for actor, d := range w.Decisions {
+				feedback.Decisions[actor] = d
+			}
+			tail := append([]Window(nil), s.Plan[s.PlanIndex+1:]...)
+			s.Plan = append(s.Plan[:s.PlanIndex+1], feedback)
+			s.Plan = append(s.Plan, tail...)
+		}
+	}
 	s.PlanIndex++
 	if s.PlanIndex < len(s.Plan) {
 		s.Phase = phase(s.Plan[s.PlanIndex].Kind)
 		return nil
 	}
 	switch s.Stage {
-	case "intro":
+	case "start", "intro":
+		familiarNight := s.Stage == "start" && s.Config.Start.MafiaIntroduction && s.Config.Start.FirstPhase == "night"
 		s.startFirstPhase()
+		if familiarNight {
+			// The introduction already put the city to sleep and closed the
+			// mafia's eyes. Continue with the first battle-night role.
+			s.PlanIndex = 1
+			s.Phase = phase(s.Plan[s.PlanIndex].Kind)
+		}
 	case "day_pre":
 		s.afterDayPre()
 	case "vote":

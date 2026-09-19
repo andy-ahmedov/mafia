@@ -109,6 +109,16 @@ func TestCheckpointRestoresRemainingTimeWithoutOfflineFastForward(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
+	for m.Snapshot().Stage == "start" {
+		w := m.Snapshot().Current()
+		if _, err := m.Dispatch(ctx, game.Command{ID: fmt.Sprintf("opening-cue-%d", w.ID), GameID: id, Kind: "cue_finished", WindowID: w.ID, CueID: w.CueID}, now); err != nil {
+			t.Fatal(err)
+		}
+		now = time.UnixMilli(m.Snapshot().Current().DeadlineMS)
+		if err := m.Advance(ctx, now); err != nil {
+			t.Fatal(err)
+		}
+	}
 	w := m.Snapshot().Current()
 	if w == nil || w.Kind != "discussion" {
 		t.Fatalf("wrong initial window: %+v", w)

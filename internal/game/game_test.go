@@ -35,7 +35,7 @@ func (d *driver) send(c Command) {
 	}
 	d.s = next
 }
-func (d *driver) deal() {
+func (d *driver) dealReady() {
 	for d.s.Phase == "DEAL" {
 		seat := d.s.DealSeat
 		d.send(Command{Kind: "name", Actor: seat, Name: fmt.Sprintf("Игрок %d", seat)})
@@ -43,6 +43,12 @@ func (d *driver) deal() {
 	}
 	for seat := 1; seat <= len(d.s.Players); seat++ {
 		d.send(Command{Kind: "ready", Actor: seat})
+	}
+}
+func (d *driver) deal() {
+	d.dealReady()
+	for d.s.Stage == "start" {
+		d.finishWindow()
 	}
 }
 func (d *driver) finishWindow() {

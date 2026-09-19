@@ -75,6 +75,15 @@ func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
 			for seat := 1; seat <= c.PlayerCount; seat++ {
 				send(seat, "ready", 0)
 			}
+			for l.state().Stage == "start" {
+				w := l.state().Current()
+				if err = l.finishCue(ctx, fmt.Sprintf("start-cue-%d", w.ID), w.ID, w.CueID); err != nil {
+					t.Fatal(err)
+				}
+				if err = l.command(ctx, fmt.Sprintf("start-tick-%d", w.ID), "skip", ""); err != nil {
+					t.Fatal(err)
+				}
+			}
 			v := l.project()
 			if v.Window == nil {
 				t.Fatal("missing vote")

@@ -109,6 +109,9 @@ func TestCommittedNightDeathDoesNotRepeatAfterRestart(t *testing.T) {
 		now = time.UnixMilli(state.Current().DeadlineMS)
 		apply(game.Command{Kind: "tick", WindowID: w.ID})
 	}
+	for state.Stage == "start" {
+		finish()
+	}
 	finish() // night sleep
 	w := state.Current()
 	if w.Kind != "night_action" || w.Role != "mafia" {

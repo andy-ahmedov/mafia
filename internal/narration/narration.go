@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 
 	"github.com/andy-ahmedov/mafia/internal/game"
 	"github.com/andy-ahmedov/mafia/web"
@@ -92,15 +93,22 @@ func Load() (*Catalog, error) {
 
 func requiredIDs() []string {
 	ids := []string{
-		"sound_check", "mafia_intro", "discussion", "runoff_discussion", "vote_all", "night_sleep",
+		"sound_check", "game_start", "intro_morning", "mafia_intro", "discussion", "runoff_discussion", "vote_all", "night_sleep",
 		"night_mafia", "night_doctor", "night_detective", "night_maniac", "night_don", "night_result",
 		"sleep_mafia", "sleep_doctor", "sleep_detective", "sleep_maniac", "sleep_don", "morning",
 		"no_elimination", "outcome_city", "outcome_mafia", "outcome_maniac", "outcome_draw_all_dead",
 		"eliminated_many_intro", "eliminated_many_end",
 		"outcome_draw_max_days", "next_phase", "technical_pause", "technical_resume",
 	}
+	ids = append(ids, "time_limit", "next_nominations", "next_vote", "next_defense", "next_night", "next_runoff", "next_runoff_defense")
+	for n := 1; n <= 59; n++ {
+		ids = append(ids, fmt.Sprintf("seconds_%d", n))
+	}
+	for n := 1; n <= 30; n++ {
+		ids = append(ids, fmt.Sprintf("minutes_%d", n))
+	}
 	for seat := 1; seat <= 15; seat++ {
-		for _, prefix := range []string{"number", "speech", "nomination", "defense", "vote", "farewell", "kamikaze", "eliminated"} {
+		for _, prefix := range []string{"number", "speech", "nomination", "defense", "vote", "farewell", "kamikaze", "eliminated", "vote_timeout", "vote_pass", "nomination_timeout", "nomination_pass", "no_target"} {
 			ids = append(ids, fmt.Sprintf("%s_%d", prefix, seat))
 		}
 	}
@@ -144,6 +152,26 @@ func cueIDs(s game.State, w *game.Window) ([]string, error) {
 		}
 		return []string{fmt.Sprintf("%s_%d", prefix, w.Actor)}, nil
 	}
+	timed := func(ids []string, err error) ([]string, error) {
+		if err != nil {
+			return nil, err
+		}
+		seconds := (w.RemainingMS + 999) / 1000
+		if seconds <= 0 {
+			return ids, nil
+		}
+		if seconds > 1800 {
+			return nil, fmt.Errorf("duration outside voice catalog: %d", seconds)
+		}
+		ids = append(ids, "time_limit")
+		if seconds >= 60 {
+			ids = append(ids, fmt.Sprintf("minutes_%d", seconds/60))
+		}
+		if seconds%60 != 0 {
+			ids = append(ids, fmt.Sprintf("seconds_%d", seconds%60))
+		}
+		return ids, nil
+	}
 	eliminations := func(prefix []string) []string {
 		if len(s.BlockDeaths) == 0 {
 			return append(prefix, "no_elimination")
@@ -161,19 +189,64 @@ func cueIDs(s game.State, w *game.Window) ([]string, error) {
 		return prefix
 	}
 	switch w.Kind {
+	case "game_start", "intro_morning":
+		return []string{w.Kind}, nil
 	case "intro":
 		return []string{"mafia_intro"}, nil
-	case "speech", "nomination", "defense", "farewell", "kamikaze":
+	case "speech", "defense", "farewell", "kamikaze":
 		return numbered(w.Kind)
+	case "nomination":
+		return timed(numbered(w.Kind))
 	case "discussion":
-		return []string{"discussion"}, nil
+		ids, err := timed([]string{"discussion"}, nil)
+		next := "next_night"
+		if s.Day > 1 || s.Config.Day.VoteOnFirstDay {
+			if s.Config.Voting.CandidateSource == "nominations" {
+				next = "next_nominations"
+			} else if s.Config.Defense.Enabled && s.Config.Defense.BeforeInitialVote {
+				next = "next_defense"
+			} else {
+				next = "next_vote"
+			}
+		}
+		return append(ids, next), err
 	case "runoff_discussion":
-		return []string{"runoff_discussion"}, nil
+		ids, err := timed([]string{"runoff_discussion"}, nil)
+		next := "next_runoff"
+		if s.Config.Defense.Enabled && s.Config.Defense.BeforeRunoff {
+			next = "next_runoff_defense"
+		}
+		return append(ids, next), err
 	case "vote":
 		if w.Actor == 0 {
-			return []string{"vote_all"}, nil
+			return timed([]string{"vote_all"}, nil)
 		}
-		return numbered("vote")
+		return timed(numbered("vote"))
+	case "vote_feedback", "nomination_feedback":
+		prefix := "vote"
+		if w.Kind == "nomination_feedback" {
+			prefix = "nomination"
+		}
+		seats := []int{}
+		for seat := range w.Decisions {
+			seats = append(seats, seat)
+		}
+		sort.Ints(seats)
+		ids := []string{}
+		for _, seat := range seats {
+			switch w.Decisions[seat].Reason {
+			case "pass":
+				ids = append(ids, fmt.Sprintf("%s_pass_%d", prefix, seat))
+			case "timeout_no_vote":
+				ids = append(ids, fmt.Sprintf("%s_timeout_%d", prefix, seat))
+			case "no_legal_target":
+				ids = append(ids, fmt.Sprintf("no_target_%d", seat))
+			}
+		}
+		if len(ids) == 0 {
+			return nil, errors.New("empty choice feedback")
+		}
+		return ids, nil
 	case "day_result":
 		return eliminations(nil), nil
 	case "night_sleep":

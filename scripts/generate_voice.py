@@ -25,7 +25,7 @@ NUMBERS = (
 
 LINES = {
     "sound_check": "Проверка звука. Если вы слышите эту фразу, голос ведущего работает.",
-    "mafia_intro": "Мафия просыпается для знакомства. Посмотрите на свою команду. После знакомства закройте глаза.",
+    "mafia_intro": "Мафия просыпается для знакомства. Откройте глаза и запомните свою команду.",
     "discussion": "Начинается общее обсуждение.",
     "runoff_discussion": "Перед повторным голосованием начинается короткое обсуждение.",
     "vote_all": "Все участники голосуют своими пультами. Подтвердите выбранный номер.",
@@ -36,12 +36,12 @@ LINES = {
     "night_maniac": "Маньяк просыпается. Выберите цель.",
     "night_don": "Дон просыпается. Выберите игрока для проверки.",
     "night_result": "Результат проверки показан на экране. Запомните его.",
-    "sleep_mafia": "Мафия засыпает.",
+    "sleep_mafia": "Мафия закрывает глаза.",
     "sleep_doctor": "Доктор засыпает.",
     "sleep_detective": "Комиссар засыпает.",
     "sleep_maniac": "Маньяк засыпает.",
     "sleep_don": "Дон засыпает.",
-    "morning": "Наступило утро.",
+    "morning": "Город просыпается. Все игроки открывают глаза.",
     "no_elimination": "Из игры никто не выбыл.",
     "eliminated_many_intro": "Из игры выбыли игроки под следующими номерами:",
     "eliminated_many_end": "Выбывшие больше не участвуют в игре.",
@@ -55,6 +55,30 @@ LINES = {
     "technical_resume": "Игра продолжается. Внимательно слушайте объявление.",
 }
 
+LINES.update({
+    "game_start": "Все игроки готовы. Игра начинается. Приготовьтесь.",
+    "intro_morning": "Город просыпается. Все игроки открывают глаза. Первая ознакомительная ночь закончилась.",
+    "time_limit": "Время на этот этап:",
+    "next_nominations": "После обсуждения начнётся выдвижение кандидатов.",
+    "next_vote": "После обсуждения начнётся голосование.",
+    "next_defense": "После обсуждения начнутся оправдательные речи кандидатов, затем голосование.",
+    "next_runoff_defense": "После обсуждения начнутся оправдательные речи кандидатов, затем повторное голосование.",
+    "next_night": "После обсуждения завершится день.",
+    "next_runoff": "После обсуждения начнётся повторное голосование.",
+})
+
+def russian_number(n):
+    small = ("ноль", *NUMBERS, "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать")
+    if n < 20:
+        return {1: "одна", 2: "две"}.get(n, small[n])
+    tens = {20: "двадцать", 30: "тридцать", 40: "сорок", 50: "пятьдесят"}
+    return tens[n // 10 * 10] + (" " + russian_number(n % 10) if n % 10 else "")
+
+for unit, limit, forms in (("seconds", 59, ("секунда", "секунды", "секунд")), ("minutes", 30, ("минута", "минуты", "минут"))):
+    for n in range(1, limit + 1):
+        form = forms[2] if 11 <= n % 100 <= 14 else forms[0] if n % 10 == 1 else forms[1] if 2 <= n % 10 <= 4 else forms[2]
+        LINES[f"{unit}_{n}"] = f"{russian_number(n).capitalize()} {form}."
+
 for seat, number in enumerate(NUMBERS, 1):
     LINES[f"number_{seat}"] = number.capitalize() + "."
     LINES[f"speech_{seat}"] = f"Говорит игрок номер {number}."
@@ -64,6 +88,12 @@ for seat, number in enumerate(NUMBERS, 1):
     LINES[f"farewell_{seat}"] = f"Последнее слово. Игрок номер {number}."
     LINES[f"kamikaze_{seat}"] = f"Камикадзе, игрок номер {number}, выберите, кого забрать с собой."
     LINES[f"eliminated_{seat}"] = f"Из игры выбыл игрок номер {number}."
+
+    LINES[f"vote_timeout_{seat}"] = f"Игрок номер {number} не подтвердил выбор. Его голос не учитывается."
+    LINES[f"vote_pass_{seat}"] = f"Игрок номер {number} пропустил голосование."
+    LINES[f"nomination_timeout_{seat}"] = f"Игрок номер {number} не подтвердил выбор. Кандидат от него не выдвинут."
+    LINES[f"nomination_pass_{seat}"] = f"Игрок номер {number} пропустил выдвижение кандидата."
+    LINES[f"no_target_{seat}"] = f"У игрока номер {number} нет допустимой цели. Выбор не учитывается."
 
 
 def main():
@@ -75,8 +105,14 @@ def main():
     model = torch.package.PackageImporter(str(args.model)).load_pickle("tts_models", "model")
     model.to(torch.device("cpu"))
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    previous = json.loads((OUTPUT / "manifest.json").read_text()) if (OUTPUT / "manifest.json").exists() else {}
     clips = {}
     for clip_id, text in sorted(LINES.items()):
+        old = previous.get("clips", {}).get(clip_id)
+        path = OUTPUT / (clip_id + ".wav")
+        if old and previous.get("speaker") == args.speaker and old["text"] == text and path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == old["sha256"]:
+            clips[clip_id] = old
+            continue
         samples = model.apply_tts(text=text, speaker=args.speaker, sample_rate=RATE)
         floats = samples.tolist()
         peak = max(abs(value) for value in floats)

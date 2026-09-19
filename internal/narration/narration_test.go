@@ -85,3 +85,101 @@ func TestNumberedDeathListUsesRecordedClips(t *testing.T) {
 		}
 	}
 }
+
+func TestTimingAndChoiceFeedbackAreSpoken(t *testing.T) {
+	catalog, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := game.State{Execution: "RUNNING", Players: make([]game.Player, 5)}
+	cases := []struct {
+		w    game.Window
+		want []string
+	}{
+		{game.Window{Kind: "vote", Actor: 1, RemainingMS: 125000}, []string{"vote_1", "time_limit", "minutes_2", "seconds_5"}},
+		{game.Window{Kind: "nomination", Actor: 2, RemainingMS: 7000}, []string{"nomination_2", "time_limit", "seconds_7"}},
+		{game.Window{Kind: "vote_feedback", Decisions: map[int]game.Decision{1: {Reason: "timeout_no_vote"}, 2: {Reason: "pass"}, 3: {Reason: "confirmed", Target: 4}}}, []string{"vote_timeout_1", "vote_pass_2"}},
+		{game.Window{Kind: "nomination_feedback", Decisions: map[int]game.Decision{4: {Reason: "pass"}}}, []string{"nomination_pass_4"}},
+	}
+	for _, tc := range cases {
+		tc.w.Status = "announcing"
+		tc.w.CueID = "test"
+		s.Plan = []game.Window{tc.w}
+		cue, err := catalog.ForState(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, clip := range cue.Clips {
+			got = append(got, clip.ID)
+		}
+		if fmt.Sprint(got) != fmt.Sprint(tc.want) {
+			t.Fatalf("%s: got %v want %v", tc.w.Kind, got, tc.want)
+		}
+	}
+}
+
+func TestDiscussionAnnouncesActualFollowingStage(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		source                string
+		vote, defense, runoff bool
+		want                  string
+	}{
+		{"nominations", true, false, false, "next_nominations"},
+		{"all_alive", true, false, false, "next_vote"},
+		{"all_alive", true, true, false, "next_defense"},
+		{"all_alive", false, false, false, "next_night"},
+		{"all_alive", true, false, true, "next_runoff"},
+		{"all_alive", true, true, true, "next_runoff_defense"},
+	} {
+		s := game.State{Execution: "RUNNING", Day: 1}
+		s.Config.Day.VoteOnFirstDay = tc.vote
+		s.Config.Voting.CandidateSource = tc.source
+		s.Config.Defense.Enabled = tc.defense
+		s.Config.Defense.BeforeInitialVote = true
+		s.Config.Defense.BeforeRunoff = true
+		kind := "discussion"
+		if tc.runoff {
+			kind = "runoff_discussion"
+		}
+		s.Plan = []game.Window{{Kind: kind, Status: "announcing", RemainingMS: 180000}}
+		cue, err := c.ForState(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cue.Clips[len(cue.Clips)-1].ID != tc.want {
+			t.Fatalf("wrong next stage: %+v", cue.Clips)
+		}
+	}
+}
+
+func TestEverySupportedDiscussionDurationHasExactRecordedUnits(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for seconds := 1; seconds <= 1800; seconds++ {
+		s := game.State{Execution: "RUNNING", Plan: []game.Window{{Kind: "discussion", Status: "announcing", RemainingMS: int64(seconds) * 1000}}}
+		cue, err := c.ForState(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		total := 0
+		for _, clip := range cue.Clips {
+			var n int
+			if _, err := fmt.Sscanf(clip.ID, "minutes_%d", &n); err == nil {
+				total += n * 60
+			}
+			if _, err := fmt.Sscanf(clip.ID, "seconds_%d", &n); err == nil {
+				total += n
+			}
+		}
+		if total != seconds {
+			t.Fatalf("duration %d announced as %d", seconds, total)
+		}
+	}
+}

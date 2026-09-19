@@ -106,7 +106,14 @@ func projectPlayerDecision(s game.State, p *labPlayer) {
 	// their accepted decision while subsequent voters in the same round act.
 	for i := 0; i <= s.PlanIndex && i < len(s.Plan); i++ {
 		w := s.Plan[i]
-		same := w.Kind == current.Kind && w.Role == current.Role && w.Round == current.Round
+		kind := current.Kind
+		if kind == "vote_feedback" {
+			kind = "vote"
+		}
+		if kind == "nomination_feedback" {
+			kind = "nomination"
+		}
+		same := w.Kind == kind && w.Role == current.Role && w.Round == current.Round
 		if current.Kind == "night_result" || current.Kind == "role_sleep" {
 			same = w.Kind == "night_action" && w.Role == current.Role
 		}

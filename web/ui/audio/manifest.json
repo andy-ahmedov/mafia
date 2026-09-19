@@ -293,6 +293,18 @@
       "durationMs": 2825,
       "sha256": "a78d8b3cfeced5ec7f08323ed5a917b57586d734e39581bbb448ee8c6e25c0d7"
     },
+    "game_start": {
+      "file": "game_start.wav",
+      "text": "Все игроки готовы. Игра начинается. Приготовьтесь.",
+      "durationMs": 3712,
+      "sha256": "429aa21fe32793f6d87fecaa865c1e02826b797f3f05dbf8a1d607ba2a8e2978"
+    },
+    "intro_morning": {
+      "file": "intro_morning.wav",
+      "text": "Город просыпается. Все игроки открывают глаза. Первая ознакомительная ночь закончилась.",
+      "durationMs": 6075,
+      "sha256": "f42968569d318a05590ce47110484ff4300c59d2ff67a5649ff367778fee167e"
+    },
     "kamikaze_1": {
       "file": "kamikaze_1.wav",
       "text": "Камикадзе, игрок номер один, выберите, кого забрать с собой.",
@@ -385,21 +397,237 @@
     },
     "mafia_intro": {
       "file": "mafia_intro.wav",
-      "text": "Мафия просыпается для знакомства. Посмотрите на свою команду. После знакомства закройте глаза.",
-      "durationMs": 5962,
-      "sha256": "cc3c05299cfec78c125645cf373b70aa08a5a8c621b17900f297d5b3dd7cc402"
+      "text": "Мафия просыпается для знакомства. Откройте глаза и запомните свою команду.",
+      "durationMs": 4700,
+      "sha256": "d6453e476c47df5b3ca60fc1c11cf87bc48cd562433e71df92737e1f41fd3ee9"
+    },
+    "minutes_1": {
+      "file": "minutes_1.wav",
+      "text": "Одна минута.",
+      "durationMs": 1025,
+      "sha256": "a697e39ac465b0dadb74e11801261b7812052e4e0eaba9c3b28d7c3f6da722d8"
+    },
+    "minutes_10": {
+      "file": "minutes_10.wav",
+      "text": "Десять минут.",
+      "durationMs": 1025,
+      "sha256": "b4be14c39a7436fb2ded0ea9994e03b6661e82ad03981f6a1d0b39ceced4f362"
+    },
+    "minutes_11": {
+      "file": "minutes_11.wav",
+      "text": "Одиннадцать минут.",
+      "durationMs": 1125,
+      "sha256": "0faa484ad9729aeebd32b6fa10f06e5dbed241e1215b234913ca29eac7e455d7"
+    },
+    "minutes_12": {
+      "file": "minutes_12.wav",
+      "text": "Двенадцать минут.",
+      "durationMs": 1138,
+      "sha256": "59cb3d989161bdd2ec33846b5737e0107331d8a5bab565aa11000ef01ae1d8bf"
+    },
+    "minutes_13": {
+      "file": "minutes_13.wav",
+      "text": "Тринадцать минут.",
+      "durationMs": 1112,
+      "sha256": "d659153437c515d940a35dbb310d6c4802705daef2bdb06cff96946769257709"
+    },
+    "minutes_14": {
+      "file": "minutes_14.wav",
+      "text": "Четырнадцать минут.",
+      "durationMs": 1200,
+      "sha256": "cc805747892f5e2a6af79a8513c7cf0c4739cbaab754eb4417a466cf57fe16f9"
+    },
+    "minutes_15": {
+      "file": "minutes_15.wav",
+      "text": "Пятнадцать минут.",
+      "durationMs": 1125,
+      "sha256": "80fb9fa75c9ac6580244f311e4b625e183e2ad8bd64e9d22f3dd3623d8fa07af"
+    },
+    "minutes_16": {
+      "file": "minutes_16.wav",
+      "text": "Шестнадцать минут.",
+      "durationMs": 1138,
+      "sha256": "44e4be8bb51d5538eddfca7cdd0bd6d36a59eb7e8fc012b9814fdcde3199f302"
+    },
+    "minutes_17": {
+      "file": "minutes_17.wav",
+      "text": "Семнадцать минут.",
+      "durationMs": 1138,
+      "sha256": "76b4ec62edcf1362c04df69bcf08c87634345e3e0cab796eed80beb0f878e4af"
+    },
+    "minutes_18": {
+      "file": "minutes_18.wav",
+      "text": "Восемнадцать минут.",
+      "durationMs": 1225,
+      "sha256": "eebda6d4a712bdacab847c0b9d28bb42012dfd57c3e1abc37e78c5cb644f1736"
+    },
+    "minutes_19": {
+      "file": "minutes_19.wav",
+      "text": "Девятнадцать минут.",
+      "durationMs": 1250,
+      "sha256": "77c49c80d407916eff335508c078b8db14b9b9e3370adf9586ee30d99571363d"
+    },
+    "minutes_2": {
+      "file": "minutes_2.wav",
+      "text": "Две минуты.",
+      "durationMs": 988,
+      "sha256": "7ca165cae1b3751b225c301ba0d215367655aecfc36430d3d26a67d759be9e54"
+    },
+    "minutes_20": {
+      "file": "minutes_20.wav",
+      "text": "Двадцать минут.",
+      "durationMs": 1038,
+      "sha256": "3b246c486c2d7df7766fa949856db0791ee77f9e1e8fd70e3377381e4097172c"
+    },
+    "minutes_21": {
+      "file": "minutes_21.wav",
+      "text": "Двадцать одна минута.",
+      "durationMs": 1350,
+      "sha256": "913deeaf6ca16995718ca915225ea106a334c000601176ee1e2d0de78dac38dd"
+    },
+    "minutes_22": {
+      "file": "minutes_22.wav",
+      "text": "Двадцать две минуты.",
+      "durationMs": 1275,
+      "sha256": "37b1887dec20d38f87a549e884e65efa3094a8772b978e003cd7ce963f1ecb68"
+    },
+    "minutes_23": {
+      "file": "minutes_23.wav",
+      "text": "Двадцать три минуты.",
+      "durationMs": 1325,
+      "sha256": "43abcfc332b776dfb22ed7ac211c3919c092ecd5b094444477f2e788834485cc"
+    },
+    "minutes_24": {
+      "file": "minutes_24.wav",
+      "text": "Двадцать четыре минуты.",
+      "durationMs": 1462,
+      "sha256": "35a6117263ff533028190a48e0c6558f3480f5289daa4aff9bcbc42ef2f64ec2"
+    },
+    "minutes_25": {
+      "file": "minutes_25.wav",
+      "text": "Двадцать пять минут.",
+      "durationMs": 1275,
+      "sha256": "a474d3fd8b2b55c4754de7e7d743ca7aee7f86f2a6fe2a4f3435e8027ffb6b9e"
+    },
+    "minutes_26": {
+      "file": "minutes_26.wav",
+      "text": "Двадцать шесть минут.",
+      "durationMs": 1300,
+      "sha256": "465db07a1703a7d606571343c69e2419934fd1cded88ebab7647489c7c722630"
+    },
+    "minutes_27": {
+      "file": "minutes_27.wav",
+      "text": "Двадцать семь минут.",
+      "durationMs": 1275,
+      "sha256": "4098691a51f6def48c7fb2db965b8ee6802b71a0f5f782c91b320d2771e28a31"
+    },
+    "minutes_28": {
+      "file": "minutes_28.wav",
+      "text": "Двадцать восемь минут.",
+      "durationMs": 1388,
+      "sha256": "ed498469265747a5a6bb0659948a919baab3984dcdea1e173af4c1c4e8223771"
+    },
+    "minutes_29": {
+      "file": "minutes_29.wav",
+      "text": "Двадцать девять минут.",
+      "durationMs": 1300,
+      "sha256": "14e766a0406f8d2a00a2172d79755fb65d4fb0dfcdd4d2ddb460ba9f7007919e"
+    },
+    "minutes_3": {
+      "file": "minutes_3.wav",
+      "text": "Три минуты.",
+      "durationMs": 912,
+      "sha256": "a98d24889b50b0913ad5fc9b2fcbee1b4cfe1ba4cb09a6a2721103955061306b"
+    },
+    "minutes_30": {
+      "file": "minutes_30.wav",
+      "text": "Тридцать минут.",
+      "durationMs": 988,
+      "sha256": "41b7d0ef9017c9722bc2005519969687fbc492cca51a8fccb7feb5b2b62ea677"
+    },
+    "minutes_4": {
+      "file": "minutes_4.wav",
+      "text": "Четыре минуты.",
+      "durationMs": 1075,
+      "sha256": "2fc3006fd7530963cda489b818ac659932d6964a8a975fc0644e973bf5ff75b4"
+    },
+    "minutes_5": {
+      "file": "minutes_5.wav",
+      "text": "Пять минут.",
+      "durationMs": 888,
+      "sha256": "153262ce8fe61eac1ba4dcb793e0d78f87a352a21daf5294260ea6cf1eb60909"
+    },
+    "minutes_6": {
+      "file": "minutes_6.wav",
+      "text": "Шесть минут.",
+      "durationMs": 950,
+      "sha256": "5915938bccc8ed1635e7690855424a8edc7c8cff6cd85fe7affc810da9939c2b"
+    },
+    "minutes_7": {
+      "file": "minutes_7.wav",
+      "text": "Семь минут.",
+      "durationMs": 900,
+      "sha256": "f264650a90a07aff3a2a23c6ae5c98faee9383eb37cad74bedf03723d268f498"
+    },
+    "minutes_8": {
+      "file": "minutes_8.wav",
+      "text": "Восемь минут.",
+      "durationMs": 1025,
+      "sha256": "507f9cdf5c70db7173420648a74be4609d29f32828ea66ce28b79a422fd9198c"
+    },
+    "minutes_9": {
+      "file": "minutes_9.wav",
+      "text": "Девять минут.",
+      "durationMs": 988,
+      "sha256": "9aaa0751297014261fbce1e9b7e109028cc87bbfa6b7bc3dc5f9a709764dcfb0"
     },
     "morning": {
       "file": "morning.wav",
-      "text": "Наступило утро.",
-      "durationMs": 1188,
-      "sha256": "7e128b75421a17b7039b5fbb0da6a0806b59c4eeeb58b0592df7ebb36b7adab5"
+      "text": "Город просыпается. Все игроки открывают глаза.",
+      "durationMs": 3450,
+      "sha256": "92426a707d29d9e651eecfabe932d0bd126de4edfd38751487f3b8ff1c155341"
+    },
+    "next_defense": {
+      "file": "next_defense.wav",
+      "text": "После обсуждения начнутся оправдательные речи кандидатов, затем голосование.",
+      "durationMs": 4538,
+      "sha256": "dd4f0892b7c99d634655bce9b4e9cf304ae4bd098a259e28b049949dfc9e3b2a"
+    },
+    "next_night": {
+      "file": "next_night.wav",
+      "text": "После обсуждения завершится день.",
+      "durationMs": 1912,
+      "sha256": "bf71a73ec2a74838eb61adedfc030eea9810ce27b231eed71607b69876bc9f1b"
+    },
+    "next_nominations": {
+      "file": "next_nominations.wav",
+      "text": "После обсуждения начнётся выдвижение кандидатов.",
+      "durationMs": 2838,
+      "sha256": "1846f21f68798692ed0b1eb52519dddf5c551f03259c43b4d65229649a346ee2"
     },
     "next_phase": {
       "file": "next_phase.wav",
       "text": "Этап завершён. Игра продолжается.",
       "durationMs": 2650,
       "sha256": "fc5827e0da1039e750b8cb3d95d2ac9bcb8f73fffb1d5eb4226c4f2d8a9e73d5"
+    },
+    "next_runoff": {
+      "file": "next_runoff.wav",
+      "text": "После обсуждения начнётся повторное голосование.",
+      "durationMs": 2900,
+      "sha256": "e8cda2bbf2ff48ae284bd99304fb2980c49e7f4cf9f22fb11363dd3cb812c582"
+    },
+    "next_runoff_defense": {
+      "file": "next_runoff_defense.wav",
+      "text": "После обсуждения начнутся оправдательные речи кандидатов, затем повторное голосование.",
+      "durationMs": 5075,
+      "sha256": "951d59abfbcf4159924d9a771a9d709e922cc6cf965c4f42a60d0bd83102925e"
+    },
+    "next_vote": {
+      "file": "next_vote.wav",
+      "text": "После обсуждения начнётся голосование.",
+      "durationMs": 2362,
+      "sha256": "fafc3ab2247a5bed60b1ea15e46e81e787dee90c63d63d36dede96612bb4db4b"
     },
     "night_detective": {
       "file": "night_detective.wav",
@@ -448,6 +676,96 @@
       "text": "Из игры никто не выбыл.",
       "durationMs": 1575,
       "sha256": "95264dfdab663c755cfc571319deabbe3ce216bb92304906c595a273c11e73fa"
+    },
+    "no_target_1": {
+      "file": "no_target_1.wav",
+      "text": "У игрока номер один нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4200,
+      "sha256": "428e89506a8c403a9ad0589975192e5ef316365b1ff9af6b450381815f1de9fc"
+    },
+    "no_target_10": {
+      "file": "no_target_10.wav",
+      "text": "У игрока номер десять нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4225,
+      "sha256": "20ec6c80ad323333479c2691520cb286dd1c4af6495252b36670bd7a146d3dd8"
+    },
+    "no_target_11": {
+      "file": "no_target_11.wav",
+      "text": "У игрока номер одиннадцать нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4350,
+      "sha256": "dfcdcf058f1ae07fe485151c6f6f1b2cc5b4f8caf14f26604f4c395d01317907"
+    },
+    "no_target_12": {
+      "file": "no_target_12.wav",
+      "text": "У игрока номер двенадцать нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4338,
+      "sha256": "636b3b5ec53d5106f0859e7da9a004aa9ff1db631b957c371a486eb85ba5c24e"
+    },
+    "no_target_13": {
+      "file": "no_target_13.wav",
+      "text": "У игрока номер тринадцать нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4388,
+      "sha256": "788d122fb81215103a7abd7cab8e267d28d994b9e18fe2b5274c078bc21e3654"
+    },
+    "no_target_14": {
+      "file": "no_target_14.wav",
+      "text": "У игрока номер четырнадцать нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4462,
+      "sha256": "e816bc60f9c7f25c890617c34f836deb55efe82bfb55bf94b2821bec7c4ecedb"
+    },
+    "no_target_15": {
+      "file": "no_target_15.wav",
+      "text": "У игрока номер пятнадцать нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4425,
+      "sha256": "32e6c151eeb11a51fe9f68d03473ed40307be2f234b1b243a06e2a224f5be452"
+    },
+    "no_target_2": {
+      "file": "no_target_2.wav",
+      "text": "У игрока номер два нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4138,
+      "sha256": "cd2b74ca9e27cc106ea06563b37e2117745ef554026174d079b55b9f657bea54"
+    },
+    "no_target_3": {
+      "file": "no_target_3.wav",
+      "text": "У игрока номер три нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4175,
+      "sha256": "093dbc6429456de3cbd3197a2ebe040b353023a0409b486c93b29eca951a3719"
+    },
+    "no_target_4": {
+      "file": "no_target_4.wav",
+      "text": "У игрока номер четыре нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4338,
+      "sha256": "1565ca55620d894c1b908d9d09083f2dd1a0831b25919d70688fa795ebc69236"
+    },
+    "no_target_5": {
+      "file": "no_target_5.wav",
+      "text": "У игрока номер пять нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4150,
+      "sha256": "4aebfee1013f3d768a8f5a41a1e9894e7490adf1b66026e0a7eef6d0e1832bc0"
+    },
+    "no_target_6": {
+      "file": "no_target_6.wav",
+      "text": "У игрока номер шесть нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4212,
+      "sha256": "622f54737249584a7266cf7ae33b53fa1205b8f0d55f3d708d05e0a6a03154f3"
+    },
+    "no_target_7": {
+      "file": "no_target_7.wav",
+      "text": "У игрока номер семь нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4225,
+      "sha256": "0445df761ba0a22b51c9ede21b7986e1928c588e03c04bdfd51d79c5faaa9a53"
+    },
+    "no_target_8": {
+      "file": "no_target_8.wav",
+      "text": "У игрока номер восемь нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4338,
+      "sha256": "0d35e7bddb3e2b80277e585d25d0c1935ae9009520c61d57844dc104b65c7515"
+    },
+    "no_target_9": {
+      "file": "no_target_9.wav",
+      "text": "У игрока номер девять нет допустимой цели. Выбор не учитывается.",
+      "durationMs": 4238,
+      "sha256": "9f4cd341090c78c2a2504cc0ea52dfe8f33ac27e48ffa50f1bbf01716f421870"
     },
     "nomination_1": {
       "file": "nomination_1.wav",
@@ -538,6 +856,186 @@
       "text": "Игрок номер девять, предложите кандидата или пропустите ход.",
       "durationMs": 3550,
       "sha256": "082573bb43279eb7edfe63aa86e4c93c3e765caa8ea139731c38c0789e8f76e1"
+    },
+    "nomination_pass_1": {
+      "file": "nomination_pass_1.wav",
+      "text": "Игрок номер один пропустил выдвижение кандидата.",
+      "durationMs": 2938,
+      "sha256": "2929b288eaaa825760ba1f117cc7ab10982f1ba46f3845bd642ba2099a106c9a"
+    },
+    "nomination_pass_10": {
+      "file": "nomination_pass_10.wav",
+      "text": "Игрок номер десять пропустил выдвижение кандидата.",
+      "durationMs": 3012,
+      "sha256": "783b00f5373237f8c3c0832efddcaf9f6ff6b3e07a4fee34550312bb28d30c3a"
+    },
+    "nomination_pass_11": {
+      "file": "nomination_pass_11.wav",
+      "text": "Игрок номер одиннадцать пропустил выдвижение кандидата.",
+      "durationMs": 3150,
+      "sha256": "7d2591d210a4b2b3b87684a72e77c1f4d6d07d18dcc2b0ee9b11801ca76968ea"
+    },
+    "nomination_pass_12": {
+      "file": "nomination_pass_12.wav",
+      "text": "Игрок номер двенадцать пропустил выдвижение кандидата.",
+      "durationMs": 3100,
+      "sha256": "b717abf45ac353dd120c9cdd69dbe38996f9fdb6f2f412611631567d5b98e6dc"
+    },
+    "nomination_pass_13": {
+      "file": "nomination_pass_13.wav",
+      "text": "Игрок номер тринадцать пропустил выдвижение кандидата.",
+      "durationMs": 3162,
+      "sha256": "60b2b74bef0ef8042de5cc2e3adc92b7a10904bfbc6a702cab9fea3d81b0dbf5"
+    },
+    "nomination_pass_14": {
+      "file": "nomination_pass_14.wav",
+      "text": "Игрок номер четырнадцать пропустил выдвижение кандидата.",
+      "durationMs": 3288,
+      "sha256": "dbd7166fadc2fd06a6f92a5f5c819dd6470c8331dd8d9c636695caa6c53105dc"
+    },
+    "nomination_pass_15": {
+      "file": "nomination_pass_15.wav",
+      "text": "Игрок номер пятнадцать пропустил выдвижение кандидата.",
+      "durationMs": 3188,
+      "sha256": "bc333a1591a78ce358c32ad19d91093cf171760a7374550e245f7ec58f907d81"
+    },
+    "nomination_pass_2": {
+      "file": "nomination_pass_2.wav",
+      "text": "Игрок номер два пропустил выдвижение кандидата.",
+      "durationMs": 2912,
+      "sha256": "d289fe3d72b0177d52fabbf69dfc58ff4a548a074ccf9f00bbeab0570ba6e494"
+    },
+    "nomination_pass_3": {
+      "file": "nomination_pass_3.wav",
+      "text": "Игрок номер три пропустил выдвижение кандидата.",
+      "durationMs": 2938,
+      "sha256": "8415d61ae0d6f7b145e74449df92e4d54ac832db773521f0efed4fd216c96512"
+    },
+    "nomination_pass_4": {
+      "file": "nomination_pass_4.wav",
+      "text": "Игрок номер четыре пропустил выдвижение кандидата.",
+      "durationMs": 3062,
+      "sha256": "a825e7ec4320626b504c571a4e7b4fdcecb31b73c4a9941846388c1aa31ad621"
+    },
+    "nomination_pass_5": {
+      "file": "nomination_pass_5.wav",
+      "text": "Игрок номер пять пропустил выдвижение кандидата.",
+      "durationMs": 2900,
+      "sha256": "a84a3cdb20683ecb3108289e18b6e9c4fed84dbfa1e956f83235122b51c572eb"
+    },
+    "nomination_pass_6": {
+      "file": "nomination_pass_6.wav",
+      "text": "Игрок номер шесть пропустил выдвижение кандидата.",
+      "durationMs": 2962,
+      "sha256": "6a2137966043b37fa56168ae4e667d863151bd2f381bf6bd5c1c77e3775b33d0"
+    },
+    "nomination_pass_7": {
+      "file": "nomination_pass_7.wav",
+      "text": "Игрок номер семь пропустил выдвижение кандидата.",
+      "durationMs": 2938,
+      "sha256": "2ed08a942bfba548f20aa6ec428c872716ca6a89ed092402063c0b142c1c9c6b"
+    },
+    "nomination_pass_8": {
+      "file": "nomination_pass_8.wav",
+      "text": "Игрок номер восемь пропустил выдвижение кандидата.",
+      "durationMs": 3038,
+      "sha256": "541596a4ebbeb7387a7fb7ea60cfd962e6108a3f613268236a93f69aaf4958d7"
+    },
+    "nomination_pass_9": {
+      "file": "nomination_pass_9.wav",
+      "text": "Игрок номер девять пропустил выдвижение кандидата.",
+      "durationMs": 2975,
+      "sha256": "f753854ca838525f162a3a191fc863d66701b4862896ceb9f934fd3ac26b3fc4"
+    },
+    "nomination_timeout_1": {
+      "file": "nomination_timeout_1.wav",
+      "text": "Игрок номер один не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4112,
+      "sha256": "398940d48f6ba1c2ba35d02c8f2efa72ebf7781c344ba14cafeac05dcaa19799"
+    },
+    "nomination_timeout_10": {
+      "file": "nomination_timeout_10.wav",
+      "text": "Игрок номер десять не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4138,
+      "sha256": "545b6b8aa741a5252ba6ae4eb012af9aafed223b793657282d6ef60d4bec7068"
+    },
+    "nomination_timeout_11": {
+      "file": "nomination_timeout_11.wav",
+      "text": "Игрок номер одиннадцать не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4325,
+      "sha256": "4d7fdfce6393eb5db5536240e641b62a52e97137c2ed576158c785ac6bd63136"
+    },
+    "nomination_timeout_12": {
+      "file": "nomination_timeout_12.wav",
+      "text": "Игрок номер двенадцать не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4288,
+      "sha256": "e66f86834bd044f6843194e5ae8a85270d4d4084a371fba69a049676f44e1dd9"
+    },
+    "nomination_timeout_13": {
+      "file": "nomination_timeout_13.wav",
+      "text": "Игрок номер тринадцать не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4312,
+      "sha256": "9241d4d0721ffabcddaa3203f36fafb875e926fce946a45f0adfee54290cc18b"
+    },
+    "nomination_timeout_14": {
+      "file": "nomination_timeout_14.wav",
+      "text": "Игрок номер четырнадцать не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4462,
+      "sha256": "c441234fda0b16fdb9fce4d4e09e570116f34000ed1291718ab7348ac2374bcf"
+    },
+    "nomination_timeout_15": {
+      "file": "nomination_timeout_15.wav",
+      "text": "Игрок номер пятнадцать не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4338,
+      "sha256": "b5a0dbcbad7ef8be9e3df1d85bf310c407acab9ae7b85da3447093d75145bab8"
+    },
+    "nomination_timeout_2": {
+      "file": "nomination_timeout_2.wav",
+      "text": "Игрок номер два не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4038,
+      "sha256": "0fb0cde4c5fdaa476e118381727b93b9dcfbd3621a794310d64312f4f2f3f501"
+    },
+    "nomination_timeout_3": {
+      "file": "nomination_timeout_3.wav",
+      "text": "Игрок номер три не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4050,
+      "sha256": "95445247f6b6a9f8f6383656bcc5a9749ea02964f2075ec3b44fde9919d6f9b1"
+    },
+    "nomination_timeout_4": {
+      "file": "nomination_timeout_4.wav",
+      "text": "Игрок номер четыре не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4225,
+      "sha256": "ffb83467a8b3af13afa7d9db327440c468b14a3a02870e6740a1b033c35e9424"
+    },
+    "nomination_timeout_5": {
+      "file": "nomination_timeout_5.wav",
+      "text": "Игрок номер пять не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4088,
+      "sha256": "d0d1482ce04da86fc9e6926ce0c1f6122845544a22f3b2a438ba9141aa2d5997"
+    },
+    "nomination_timeout_6": {
+      "file": "nomination_timeout_6.wav",
+      "text": "Игрок номер шесть не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4125,
+      "sha256": "5e02732279e5bae5050827812ed715d1f044616a9327e154f22338969b626954"
+    },
+    "nomination_timeout_7": {
+      "file": "nomination_timeout_7.wav",
+      "text": "Игрок номер семь не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4100,
+      "sha256": "d87298a7ea95caaf8a75ecfbaca14cdb5dd0621694ed34ba0b81433c3a1525ea"
+    },
+    "nomination_timeout_8": {
+      "file": "nomination_timeout_8.wav",
+      "text": "Игрок номер восемь не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4225,
+      "sha256": "f2349943045c664cb103c2b40aab81f08a23f5d41c6e9d9a8778a503cd551405"
+    },
+    "nomination_timeout_9": {
+      "file": "nomination_timeout_9.wav",
+      "text": "Игрок номер девять не подтвердил выбор. Кандидат от него не выдвинут.",
+      "durationMs": 4138,
+      "sha256": "879fe4c3c65190f2ee11bd959d3f8e50afabb24f1e77a589d086d58d97ce6117"
     },
     "number_1": {
       "file": "number_1.wav",
@@ -665,6 +1163,360 @@
       "durationMs": 3325,
       "sha256": "ec8e7149031bf34c0823175bca9d73f2108782d20f771135ace63fe5f5f8279c"
     },
+    "seconds_1": {
+      "file": "seconds_1.wav",
+      "text": "Одна секунда.",
+      "durationMs": 1138,
+      "sha256": "e805436b0697df8367ab76e1ab05177a9221960ea6b0b56d7b1f1a54e0103d1e"
+    },
+    "seconds_10": {
+      "file": "seconds_10.wav",
+      "text": "Десять секунд.",
+      "durationMs": 1150,
+      "sha256": "7033686f8bbf5ce276b5bd25e4af8b957e90e7f5b76bba3a39c4a82546f50a99"
+    },
+    "seconds_11": {
+      "file": "seconds_11.wav",
+      "text": "Одиннадцать секунд.",
+      "durationMs": 1275,
+      "sha256": "6a584ca3fd9ec64c6af02e548abe99eaa7f087376b84fc87dd856ac6eca537bb"
+    },
+    "seconds_12": {
+      "file": "seconds_12.wav",
+      "text": "Двенадцать секунд.",
+      "durationMs": 1275,
+      "sha256": "fd5aa04105e5c09be971f12ddbd4e73d945d2c5318fcda93e5b34b92e746faa5"
+    },
+    "seconds_13": {
+      "file": "seconds_13.wav",
+      "text": "Тринадцать секунд.",
+      "durationMs": 1225,
+      "sha256": "b8e192b46c763f8c815d36baa2333f7d292256e1a6109c00f9201deba7e26539"
+    },
+    "seconds_14": {
+      "file": "seconds_14.wav",
+      "text": "Четырнадцать секунд.",
+      "durationMs": 1338,
+      "sha256": "a81740c7e2c9f9a2b1223dcee258e8245533ca3c377ea447720889b47b5c0de3"
+    },
+    "seconds_15": {
+      "file": "seconds_15.wav",
+      "text": "Пятнадцать секунд.",
+      "durationMs": 1225,
+      "sha256": "bdab22aba913921291108dada428820f01b29068864b7ddf5bec8f7f9b92c053"
+    },
+    "seconds_16": {
+      "file": "seconds_16.wav",
+      "text": "Шестнадцать секунд.",
+      "durationMs": 1262,
+      "sha256": "2ffee2a1be8a50ae85f572144c7e48daeedacc55a9267d71667e4e7579059407"
+    },
+    "seconds_17": {
+      "file": "seconds_17.wav",
+      "text": "Семнадцать секунд.",
+      "durationMs": 1262,
+      "sha256": "ecf02fcfbd4f1c8c954d3c41eda75b905afd37a564c4c0120aa5ad5ddaf0a0ab"
+    },
+    "seconds_18": {
+      "file": "seconds_18.wav",
+      "text": "Восемнадцать секунд.",
+      "durationMs": 1375,
+      "sha256": "7e6c34de1ec0fdf0abde1ff90938950fdfe1789e637c4eca60fc6bf1a34325d8"
+    },
+    "seconds_19": {
+      "file": "seconds_19.wav",
+      "text": "Девятнадцать секунд.",
+      "durationMs": 1362,
+      "sha256": "68951c3aa7cd3bee81239b9cefbccbfdac49f50ba6f10864f7f3aa6f9ecc22c1"
+    },
+    "seconds_2": {
+      "file": "seconds_2.wav",
+      "text": "Две секунды.",
+      "durationMs": 1125,
+      "sha256": "80db4d8daf539f895dece146985b7094fe984b9b011236eb57bdba27fac0d7f1"
+    },
+    "seconds_20": {
+      "file": "seconds_20.wav",
+      "text": "Двадцать секунд.",
+      "durationMs": 1175,
+      "sha256": "7e06c6f015d2dc81c1c5c757555d161cd570bc86e5085ef101692d7e73a7a9a7"
+    },
+    "seconds_21": {
+      "file": "seconds_21.wav",
+      "text": "Двадцать одна секунда.",
+      "durationMs": 1475,
+      "sha256": "9757b001ef51b259fd20000cb76add117cb40cb269d3c50916c95af0cc3452b7"
+    },
+    "seconds_22": {
+      "file": "seconds_22.wav",
+      "text": "Двадцать две секунды.",
+      "durationMs": 1400,
+      "sha256": "1ad49086adcff6978239e21a7a5bf3e98ec80022c7ea13f3a89e0f79dc2b950a"
+    },
+    "seconds_23": {
+      "file": "seconds_23.wav",
+      "text": "Двадцать три секунды.",
+      "durationMs": 1438,
+      "sha256": "5919e1bfa1baf3c7a980d139ac95436072e387685e68660590d73de4a590d2d8"
+    },
+    "seconds_24": {
+      "file": "seconds_24.wav",
+      "text": "Двадцать четыре секунды.",
+      "durationMs": 1638,
+      "sha256": "268ed55055ff2b7b3e8b196ad1076c30599c844bc3ea85d26860a8df564668d9"
+    },
+    "seconds_25": {
+      "file": "seconds_25.wav",
+      "text": "Двадцать пять секунд.",
+      "durationMs": 1400,
+      "sha256": "8c8d41f0b81d9e46d6a29dfc3909c5c7a9b4cc968f0470a879eab85a15c71532"
+    },
+    "seconds_26": {
+      "file": "seconds_26.wav",
+      "text": "Двадцать шесть секунд.",
+      "durationMs": 1425,
+      "sha256": "99bd0c784eacaffdca8d479747cacc6cc3d19e3ebe0131b7c82778a575186266"
+    },
+    "seconds_27": {
+      "file": "seconds_27.wav",
+      "text": "Двадцать семь секунд.",
+      "durationMs": 1388,
+      "sha256": "3b9c78c87ae0b79c60520e3f7deef06d71d5694dee5e9310fce08dfc435ebaf6"
+    },
+    "seconds_28": {
+      "file": "seconds_28.wav",
+      "text": "Двадцать восемь секунд.",
+      "durationMs": 1512,
+      "sha256": "44dab5b422f0faa94047bd81f588ed34464f4da2b8b1f46e5278b06b8d0c788c"
+    },
+    "seconds_29": {
+      "file": "seconds_29.wav",
+      "text": "Двадцать девять секунд.",
+      "durationMs": 1425,
+      "sha256": "c9177cf10fbd3ad2b916a8475a2fa6e60c8a395e7c45286cb10cfd101adad7b7"
+    },
+    "seconds_3": {
+      "file": "seconds_3.wav",
+      "text": "Три секунды.",
+      "durationMs": 1050,
+      "sha256": "49a7bc9b537a721058febc63bda6636e7fff834f27e44e9ef9def160b397fe84"
+    },
+    "seconds_30": {
+      "file": "seconds_30.wav",
+      "text": "Тридцать секунд.",
+      "durationMs": 1100,
+      "sha256": "67c53444bfcf8e42904f44f5dbb98bb72d942ee596a467ad1c9a83229fc76e46"
+    },
+    "seconds_31": {
+      "file": "seconds_31.wav",
+      "text": "Тридцать одна секунда.",
+      "durationMs": 1412,
+      "sha256": "9c7579cc03ff67dbcc7285565fda6c5dd7e135aba9a3b662ac324da39b40a9c9"
+    },
+    "seconds_32": {
+      "file": "seconds_32.wav",
+      "text": "Тридцать две секунды.",
+      "durationMs": 1350,
+      "sha256": "b9d247d31d939b46c71d963981f8766fb34fd5a3c6d311ec75c080eaaa4c1ffb"
+    },
+    "seconds_33": {
+      "file": "seconds_33.wav",
+      "text": "Тридцать три секунды.",
+      "durationMs": 1375,
+      "sha256": "8c4de197500014f124a82fbe3ff8153fb964773cc02b6cdeceadd3e48843f50e"
+    },
+    "seconds_34": {
+      "file": "seconds_34.wav",
+      "text": "Тридцать четыре секунды.",
+      "durationMs": 1550,
+      "sha256": "0f41a6d8f4844b066aa473a1740b2d5d5ece252928dd9cd5edac434a9c4e6016"
+    },
+    "seconds_35": {
+      "file": "seconds_35.wav",
+      "text": "Тридцать пять секунд.",
+      "durationMs": 1338,
+      "sha256": "a990910d11d5f7cfcf51390f90ccb3a0417e6f5520794511d7783d181eb49f0d"
+    },
+    "seconds_36": {
+      "file": "seconds_36.wav",
+      "text": "Тридцать шесть секунд.",
+      "durationMs": 1375,
+      "sha256": "c3972ff0699141dd37dacf42f7f94ef557b7174a38930684e3fd640ee6345cf2"
+    },
+    "seconds_37": {
+      "file": "seconds_37.wav",
+      "text": "Тридцать семь секунд.",
+      "durationMs": 1312,
+      "sha256": "91b54a9e5a6ba1071b526bf60d9ee27a2d32087f79a905fb6c34e024c90dac5a"
+    },
+    "seconds_38": {
+      "file": "seconds_38.wav",
+      "text": "Тридцать восемь секунд.",
+      "durationMs": 1438,
+      "sha256": "07f3ddb8141dacdb3cfe90e041dc423e1ad88e2490874f9b04213296908d8162"
+    },
+    "seconds_39": {
+      "file": "seconds_39.wav",
+      "text": "Тридцать девять секунд.",
+      "durationMs": 1375,
+      "sha256": "e11c615474acb386863e590d35d931cbc9d9f71c1ef8944292ad977bfb9e033a"
+    },
+    "seconds_4": {
+      "file": "seconds_4.wav",
+      "text": "Четыре секунды.",
+      "durationMs": 1225,
+      "sha256": "cb1e984487522765d61f2d2344131328c7438c0e5f4b200649666ddfd2e48b7b"
+    },
+    "seconds_40": {
+      "file": "seconds_40.wav",
+      "text": "Сорок секунд.",
+      "durationMs": 1112,
+      "sha256": "f1b04712c02d06ea390f5a519c51fe244615c8f3733d39b0473bdd1bf92c9b80"
+    },
+    "seconds_41": {
+      "file": "seconds_41.wav",
+      "text": "Сорок одна секунда.",
+      "durationMs": 1425,
+      "sha256": "931953c33d9af31944ce06c73662664acc8d2aa22b132c39c0e9336973ea7f8e"
+    },
+    "seconds_42": {
+      "file": "seconds_42.wav",
+      "text": "Сорок две секунды.",
+      "durationMs": 1388,
+      "sha256": "85231277de7485ed93e75fcc248699c6d76abc508a4150d98d436f6511ba8c14"
+    },
+    "seconds_43": {
+      "file": "seconds_43.wav",
+      "text": "Сорок три секунды.",
+      "durationMs": 1425,
+      "sha256": "afadee4dd27330e79e5818472b14de8190fad673e23cbfa7bb495c38790b375c"
+    },
+    "seconds_44": {
+      "file": "seconds_44.wav",
+      "text": "Сорок четыре секунды.",
+      "durationMs": 1512,
+      "sha256": "caa2b3da23766db26836000650c9fee3844f03b8cc77916db01a9ee8d4f054ea"
+    },
+    "seconds_45": {
+      "file": "seconds_45.wav",
+      "text": "Сорок пять секунд.",
+      "durationMs": 1350,
+      "sha256": "94fc1090f9015d69a528b21f3af1f068a114281b2077850ee9c5319ee0e60549"
+    },
+    "seconds_46": {
+      "file": "seconds_46.wav",
+      "text": "Сорок шесть секунд.",
+      "durationMs": 1362,
+      "sha256": "1ce3fe27123021be8dbf2275940eee8a870dc1d2a66f35c246bab087db50dc31"
+    },
+    "seconds_47": {
+      "file": "seconds_47.wav",
+      "text": "Сорок семь секунд.",
+      "durationMs": 1362,
+      "sha256": "a050b9905bb0bc891e58ffcb274504d90894acb0a79c2d0f3648fc34c87b57f7"
+    },
+    "seconds_48": {
+      "file": "seconds_48.wav",
+      "text": "Сорок восемь секунд.",
+      "durationMs": 1488,
+      "sha256": "fa0b44adad0a8a351c0030461cb8a9b74be2b14a3c7e20d222ddf5a0af27cf38"
+    },
+    "seconds_49": {
+      "file": "seconds_49.wav",
+      "text": "Сорок девять секунд.",
+      "durationMs": 1388,
+      "sha256": "eaaf5ffa7414ecc19889b5199bf1cd944c0fd149e6bbf6f27fc0a984a3d10636"
+    },
+    "seconds_5": {
+      "file": "seconds_5.wav",
+      "text": "Пять секунд.",
+      "durationMs": 988,
+      "sha256": "ae837915fb41b291261a1ce4106bbda8be190a8c0a2553743d87c811e87f3f58"
+    },
+    "seconds_50": {
+      "file": "seconds_50.wav",
+      "text": "Пятьдесят секунд.",
+      "durationMs": 1175,
+      "sha256": "0374814b9545ad6bd11b7afdf7e353405649ea446126ee5e5f7c87efcd01f024"
+    },
+    "seconds_51": {
+      "file": "seconds_51.wav",
+      "text": "Пятьдесят одна секунда.",
+      "durationMs": 1525,
+      "sha256": "a327344de0ccf65efdcd1ea0f18b85e10200da4a1c0ccbc8d9245ea72a0f81b2"
+    },
+    "seconds_52": {
+      "file": "seconds_52.wav",
+      "text": "Пятьдесят две секунды.",
+      "durationMs": 1488,
+      "sha256": "e42556b2090cd4cd13f98f0ee0e41f9319a6bac243d096a74dd5f7c9cfe1caa2"
+    },
+    "seconds_53": {
+      "file": "seconds_53.wav",
+      "text": "Пятьдесят три секунды.",
+      "durationMs": 1475,
+      "sha256": "1227024412692cb9ac6f79cff54d4429d63103d18418054bbbb1217c060eb351"
+    },
+    "seconds_54": {
+      "file": "seconds_54.wav",
+      "text": "Пятьдесят четыре секунды.",
+      "durationMs": 1600,
+      "sha256": "50408b26f90b5b526095e42691bdf5ad15ae0ffd52da1b264e44bb2917acaa14"
+    },
+    "seconds_55": {
+      "file": "seconds_55.wav",
+      "text": "Пятьдесят пять секунд.",
+      "durationMs": 1400,
+      "sha256": "cac9d7a0ffa128bd8fecc5128dd26952c0b000e65b9ea56cee05350a006502c8"
+    },
+    "seconds_56": {
+      "file": "seconds_56.wav",
+      "text": "Пятьдесят шесть секунд.",
+      "durationMs": 1412,
+      "sha256": "31d684fbed0d44a9e87f15a6fc00ff46ae7d972aec620a58684bc0ef9e0dd7fa"
+    },
+    "seconds_57": {
+      "file": "seconds_57.wav",
+      "text": "Пятьдесят семь секунд.",
+      "durationMs": 1400,
+      "sha256": "2850f961a902386cc26f22c0048a209d95e28fcc6e2dbd0aa46c7c22d2cd56b1"
+    },
+    "seconds_58": {
+      "file": "seconds_58.wav",
+      "text": "Пятьдесят восемь секунд.",
+      "durationMs": 1512,
+      "sha256": "44b363f79da27f1fef3eb840c8347320911aa67717eab13c2b4813c497a87f35"
+    },
+    "seconds_59": {
+      "file": "seconds_59.wav",
+      "text": "Пятьдесят девять секунд.",
+      "durationMs": 1475,
+      "sha256": "d870791dc6f23fad81a9e2a71a12ad779bb7f0aeb4cd4f1d014478a953d8eec8"
+    },
+    "seconds_6": {
+      "file": "seconds_6.wav",
+      "text": "Шесть секунд.",
+      "durationMs": 1050,
+      "sha256": "4b73f438cc35eb5b76a61124065a9171c0823cfa007f29d8a49393def9fca824"
+    },
+    "seconds_7": {
+      "file": "seconds_7.wav",
+      "text": "Семь секунд.",
+      "durationMs": 1025,
+      "sha256": "d19edb418825d0ec9ec5cdfb30db00e91e00116cb7082c94ab65f35aee06c44c"
+    },
+    "seconds_8": {
+      "file": "seconds_8.wav",
+      "text": "Восемь секунд.",
+      "durationMs": 1200,
+      "sha256": "7d3535ad3ace188686615a97490929e9058d1b462242a1bde356d608f98b6e98"
+    },
+    "seconds_9": {
+      "file": "seconds_9.wav",
+      "text": "Девять секунд.",
+      "durationMs": 1100,
+      "sha256": "e5e1506af066b801e2bf976a7205bbbc48805d16efbc466b8e6d04ee29d809c2"
+    },
     "sleep_detective": {
       "file": "sleep_detective.wav",
       "text": "Комиссар засыпает.",
@@ -685,9 +1537,9 @@
     },
     "sleep_mafia": {
       "file": "sleep_mafia.wav",
-      "text": "Мафия засыпает.",
-      "durationMs": 1375,
-      "sha256": "bcdedac6fac6364891b8dcd4087a49dd329e41368eb0db4bc249f05abc771ce2"
+      "text": "Мафия закрывает глаза.",
+      "durationMs": 1650,
+      "sha256": "e5b3934018c4113448e52ada3f8acda048ddcf5bc26b9b5f53e8ac57db465732"
     },
     "sleep_maniac": {
       "file": "sleep_maniac.wav",
@@ -803,6 +1655,12 @@
       "durationMs": 3450,
       "sha256": "0d7a4c8f84a428a5e0097392f907875f496b54bf2388eb069bc511f45b3936a9"
     },
+    "time_limit": {
+      "file": "time_limit.wav",
+      "text": "Время на этот этап:",
+      "durationMs": 1362,
+      "sha256": "c586a05dd98c110cf11c56592b2efdfd792b44eb82b474fd3b0ac268f6504874"
+    },
     "vote_1": {
       "file": "vote_1.wav",
       "text": "Голосует игрок номер один. Выберите кандидата и подтвердите голос.",
@@ -898,6 +1756,186 @@
       "text": "Все участники голосуют своими пультами. Подтвердите выбранный номер.",
       "durationMs": 4038,
       "sha256": "6295a94fd17cb54e0c404c11aef4f767fc210df7fe9b58dc139a85dceff9a0e8"
+    },
+    "vote_pass_1": {
+      "file": "vote_pass_1.wav",
+      "text": "Игрок номер один пропустил голосование.",
+      "durationMs": 2450,
+      "sha256": "1b6189454fa9123480d73c5d9007ec6ce514a255eab3c0ea0de467e8a3e592b1"
+    },
+    "vote_pass_10": {
+      "file": "vote_pass_10.wav",
+      "text": "Игрок номер десять пропустил голосование.",
+      "durationMs": 2500,
+      "sha256": "96b03b9e677a9229cf8a67d5706893227c841bb1150f35e59de8233df483a8cd"
+    },
+    "vote_pass_11": {
+      "file": "vote_pass_11.wav",
+      "text": "Игрок номер одиннадцать пропустил голосование.",
+      "durationMs": 2612,
+      "sha256": "ebc46191eb2bfbc5f125ff88e01775e47d7bae55596d04c77322cafa23dc3f0e"
+    },
+    "vote_pass_12": {
+      "file": "vote_pass_12.wav",
+      "text": "Игрок номер двенадцать пропустил голосование.",
+      "durationMs": 2575,
+      "sha256": "08d201b8e5a3c6dfabc8c3cca063750889af2f3e260e7add90eddfaacca96280"
+    },
+    "vote_pass_13": {
+      "file": "vote_pass_13.wav",
+      "text": "Игрок номер тринадцать пропустил голосование.",
+      "durationMs": 2650,
+      "sha256": "27cc3d4cf209bed82859ab36e2aa48a3fb574d8ce3e55abe8f4b626adce7f0d0"
+    },
+    "vote_pass_14": {
+      "file": "vote_pass_14.wav",
+      "text": "Игрок номер четырнадцать пропустил голосование.",
+      "durationMs": 2788,
+      "sha256": "1cb428569dc0bb032d15a863a6e3ec60e66958e5ccf3ed36dfca409cf25d733e"
+    },
+    "vote_pass_15": {
+      "file": "vote_pass_15.wav",
+      "text": "Игрок номер пятнадцать пропустил голосование.",
+      "durationMs": 2688,
+      "sha256": "264db9931ba24b6c4a5f48348a5a3548e5cd5d9ca629f056aca036e81f153080"
+    },
+    "vote_pass_2": {
+      "file": "vote_pass_2.wav",
+      "text": "Игрок номер два пропустил голосование.",
+      "durationMs": 2438,
+      "sha256": "c5b4497311609e7c219ffa436b27a7760e4666874878199e7a426180dd199d50"
+    },
+    "vote_pass_3": {
+      "file": "vote_pass_3.wav",
+      "text": "Игрок номер три пропустил голосование.",
+      "durationMs": 2438,
+      "sha256": "1a20f9e9de92447937a2be8d053397c5abfab8dd7e1f7414dbc3ff8d4d0b389b"
+    },
+    "vote_pass_4": {
+      "file": "vote_pass_4.wav",
+      "text": "Игрок номер четыре пропустил голосование.",
+      "durationMs": 2575,
+      "sha256": "4c2a24b09ada41c3c5801e3f879c37305f3ce2c13989616f6b454214668a1234"
+    },
+    "vote_pass_5": {
+      "file": "vote_pass_5.wav",
+      "text": "Игрок номер пять пропустил голосование.",
+      "durationMs": 2412,
+      "sha256": "db68d092c8d39ca31459dac3301f04d420f5ad96648c01ff71c83c1f16544c19"
+    },
+    "vote_pass_6": {
+      "file": "vote_pass_6.wav",
+      "text": "Игрок номер шесть пропустил голосование.",
+      "durationMs": 2450,
+      "sha256": "baedcd418d933c4b01ac8c5a629f592be7214302f4a2443bcea38744d5c89f68"
+    },
+    "vote_pass_7": {
+      "file": "vote_pass_7.wav",
+      "text": "Игрок номер семь пропустил голосование.",
+      "durationMs": 2462,
+      "sha256": "1b7049d2750d868a33d92c11835c176cf90ed53fa3ce072a179f789dc1419a25"
+    },
+    "vote_pass_8": {
+      "file": "vote_pass_8.wav",
+      "text": "Игрок номер восемь пропустил голосование.",
+      "durationMs": 2562,
+      "sha256": "8d4c96c74a33c3b200dacc141d07e87bbc19ad5b31e913ce9d66590ae22c263a"
+    },
+    "vote_pass_9": {
+      "file": "vote_pass_9.wav",
+      "text": "Игрок номер девять пропустил голосование.",
+      "durationMs": 2488,
+      "sha256": "2c9a974d3de7cefc642a798738a39bdc3d71c63f3bfcd7228f073ad28aa48c88"
+    },
+    "vote_timeout_1": {
+      "file": "vote_timeout_1.wav",
+      "text": "Игрок номер один не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4188,
+      "sha256": "3ec9048230efd99954a9a8ac1e6fe91a62d4761095c5f1757831f91f35fb1d6b"
+    },
+    "vote_timeout_10": {
+      "file": "vote_timeout_10.wav",
+      "text": "Игрок номер десять не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4212,
+      "sha256": "723a74f8c44ef9d268f53b5d8dbe54285ce27d19e9b9d00998579bf826b1df2f"
+    },
+    "vote_timeout_11": {
+      "file": "vote_timeout_11.wav",
+      "text": "Игрок номер одиннадцать не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4388,
+      "sha256": "92b49029ab63f42d63b79b9d737d427b3523233913a209ec09fc189ee18e8602"
+    },
+    "vote_timeout_12": {
+      "file": "vote_timeout_12.wav",
+      "text": "Игрок номер двенадцать не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4338,
+      "sha256": "505b3b27a8d35146e5b4b6f6e048ee89d1a1dc9b97677187d35da364a7ca3ffa"
+    },
+    "vote_timeout_13": {
+      "file": "vote_timeout_13.wav",
+      "text": "Игрок номер тринадцать не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4362,
+      "sha256": "09878f64b54024aba8bd2e6cade5f6972e7dd9b3b65d783419ceef1a674683c6"
+    },
+    "vote_timeout_14": {
+      "file": "vote_timeout_14.wav",
+      "text": "Игрок номер четырнадцать не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4500,
+      "sha256": "0ddbd9e8fa06f886c49237bd0985e7ef3613df92609e3b4ce98c11e441bb6b6f"
+    },
+    "vote_timeout_15": {
+      "file": "vote_timeout_15.wav",
+      "text": "Игрок номер пятнадцать не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4400,
+      "sha256": "ac0bcac6261f46e2fd0e028733277a4c334da749d59bc31508afb4ae567e2fd9"
+    },
+    "vote_timeout_2": {
+      "file": "vote_timeout_2.wav",
+      "text": "Игрок номер два не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4138,
+      "sha256": "e9e618ffadf263ccac0da1f01b87d4d5063f5b53fbb7a1a6fe2dbbd23a90c29b"
+    },
+    "vote_timeout_3": {
+      "file": "vote_timeout_3.wav",
+      "text": "Игрок номер три не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4150,
+      "sha256": "f2564f5196b25e9f50354236c850d257eeea9cc6e20fa835bd6d3d4cef2377b0"
+    },
+    "vote_timeout_4": {
+      "file": "vote_timeout_4.wav",
+      "text": "Игрок номер четыре не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4300,
+      "sha256": "3f34bc79956205f972b80f06052a883c45b48290f3761bf61bb41c4c9ea500fc"
+    },
+    "vote_timeout_5": {
+      "file": "vote_timeout_5.wav",
+      "text": "Игрок номер пять не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4162,
+      "sha256": "3e441896f2082ff55cfd3a5606af1c8fb9f7da34792ff545704773c4593e864c"
+    },
+    "vote_timeout_6": {
+      "file": "vote_timeout_6.wav",
+      "text": "Игрок номер шесть не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4212,
+      "sha256": "6084f5006c0be2134f1854350092b48be556f34353dbe2f4df6d109d657f1dbb"
+    },
+    "vote_timeout_7": {
+      "file": "vote_timeout_7.wav",
+      "text": "Игрок номер семь не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4175,
+      "sha256": "f7b6f4983c888e5bbc62eb620a66589daa35297229390992c55322e3c0b61d9c"
+    },
+    "vote_timeout_8": {
+      "file": "vote_timeout_8.wav",
+      "text": "Игрок номер восемь не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4288,
+      "sha256": "502f15b967c3a1f27f030eacec90386211a2ce3e44876d9f3eaa833022a28bd5"
+    },
+    "vote_timeout_9": {
+      "file": "vote_timeout_9.wav",
+      "text": "Игрок номер девять не подтвердил выбор. Его голос не учитывается.",
+      "durationMs": 4200,
+      "sha256": "020a72362bce73480e79c73b7f118bc67952253a79870ef32ff23f3241157c99"
     }
   }
 }

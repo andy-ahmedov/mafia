@@ -159,6 +159,15 @@ function renderLab(lab) {
   const status=lab.active ? `${phaseNames[lab.phase] || lab.phase} · ${lab.execution==='RUNNING'?'идёт':lab.execution==='PAUSED'?'пауза':'безопасная остановка'} · День ${lab.day}, ночь ${lab.night} · ревизия ${lab.revision}` : 'Тестовая партия не создана. Сохраните настройки и создайте её.';
   $('#lab-status').textContent=status;
   const dealPlayer=lab.players.find(player=>player.seat===lab.dealSeat);
+  const dealHelp=$('#lab-deal-help');
+  dealHelp.hidden=lab.phase!=='DEAL' || lab.execution!=='RUNNING' || document.hidden;
+  const dealRemote=`P${String(lab.dealSeat).padStart(2,'0')}`;
+  dealHelp.textContent=dealHelp.hidden?'':!dealPlayer?.name
+    ? `Игрок ${lab.dealSeat} из ${lab.players.length}: введите имя ниже и нажмите «Записать имя». Затем появится роль.`
+    : lab.cardVisible
+      ? `Игрок ${lab.dealSeat} из ${lab.players.length}: запомните роль и подтвердите её кнопкой OK на ${dealRemote}. В стандартном профиле это B4. После подтверждения появится ввод имени следующего игрока.`
+      : `Карточка игрока №${lab.dealSeat} скрыта. Имя сохранено, но роль ещё не подтверждена. Выберите ${dealRemote} в панели ниже: нажмите Назад, чтобы снова открыть роль, затем OK, пока карточка видна. В стандартном профиле: B3 → B4. После этого можно записать следующего игрока.`;
+
   $('#lab-name-form').hidden=lab.phase!=='DEAL' || lab.execution!=='RUNNING' || Boolean(dealPlayer?.name);
   $('#lab-name-form label').firstChild.textContent=`Имя игрока №${lab.dealSeat}`;
   const card=$('#lab-card');card.hidden=document.hidden || !lab.cardVisible || !lab.cardRole || lab.execution!=='RUNNING';

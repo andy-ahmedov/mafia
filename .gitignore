@@ -1,0 +1,8 @@
+/mafia-host.exe
+/dist/
+/.venv-voice/
+/v5_5_ru.pt
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mafia Host — настройка</title>
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/app.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><span class="eyebrow">MAFIA HOST · ЛОКАЛЬНО</span><h1>Подготовка партии</h1><p id="stage">Загрузка…</p></div>
+    <div class="header-actions"><div id="mode" class="mode" aria-live="polite"></div><button id="shutdown" type="button" class="secondary">Завершить приложение</button></div>
+  </header>
+  <main>
+    <nav class="tabs" aria-label="Разделы"><button type="button" class="selected" data-tab="devices">Пульты</button><button type="button" data-tab="rules">Правила</button><button type="button" data-tab="lab" id="lab-tab" hidden>Тестовая партия</button></nav>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <section id="devices" class="panel">
+      <div class="section-head"><div><span class="eyebrow">01 / ВВОД</span><h2>Источники и калибровка</h2></div><span id="device-count" class="count"></span></div>
+      <p>Каждое подключение показано отдельно. Калибровка сохраняет раскладку для устройств той же модели; принадлежность игроку назначается при раздаче в будущем этапе.</p>
+      <div id="fault" class="fault" hidden></div>
+      <div id="device-list" class="device-list"></div>
+      <div class="card calibration">
+        <h3>Назначить кнопки</h3>
+        <div class="controls"><label>Источник<select id="cal-device"></select></label><label>Раскладка<select id="cal-mode"><option value="four">4 кнопки</option><option value="numbers">Номерные кнопки + OK + Назад</option></select></label><label id="cal-count-wrap" hidden>Кнопки мест 1…<select id="cal-count"></select></label><button id="cal-start" type="button">Начать</button><button id="cal-cancel" type="button" class="secondary">Отменить</button></div>
+        <p id="cal-progress" aria-live="polite">Выберите источник и начните калибровку.</p>
+      </div>
+      <div id="sim-panel" class="card sim-panel" hidden>
+        <h3>Виртуальные пульты</h3><p>Симуляция включена явно. Выберите отдельный источник и нажимайте его физические каналы.</p>
+        <label>Пульт <select id="sim-device"></select></label>
+        <div id="sim-buttons" class="sim-buttons"></div>
+        <p class="hint">Для B1–B4: ←, →, Backspace, Enter, когда фокус в этом блоке.</p>
+      </div>
+      <div class="card"><h3>Последние нажатия</h3><div id="edge-list" class="edge-list" aria-live="polite"></div></div>
+    </section>
+    <section id="rules" class="panel" hidden>
+      <div class="section-head"><div><span class="eyebrow">02 / ПРАВИЛА</span><h2>Конфигурация</h2></div></div>
+      <p>Изменения проверяются сервером, сохраняются и экспортируются. В режиме симуляции их можно проверить на отдельном тестовом стенде. Обычный игровой интерфейс ещё не готов.</p>
+      <div class="card toolbar"><label>Пресет<select id="presets"></select></label><button id="load-preset" type="button">Загрузить</button><label>Имя своего пресета<input id="preset-name" type="text" maxlength="40" placeholder="Например, семейная игра"></label><button id="save-preset" type="button" class="secondary">Сохранить пресет</button></div>
+      <div id="form-sections"></div>
+      <div class="card actions"><button id="save-config" type="button">Сохранить настройки</button><button id="export-config" type="button" class="secondary">Экспорт JSON</button><label class="file-label">Импорт JSON<input id="import-config" type="file" accept="application/json,.json"></label><button id="reset-config" type="button" class="secondary">Сбросить к значениям по умолчанию</button></div>
+      <div id="config-status" class="config-status" role="status" aria-live="polite"></div>
+    </section>
+    <section id="lab" class="panel" hidden>
+      <div class="section-head"><div><span class="eyebrow">03 / РАЗРАБОТКА</span><h2>Тестовая партия</h2></div></div>
+      <p class="lab-warning">СИМУЛЯЦИЯ: здесь один человек управляет виртуальными пультами. Ночные роли и результаты показаны для проверки правил. Реплики произносит записанный голос, а ускорение таймера не проверяет его реальное течение. Этот стенд не предназначен для игры с людьми.</p>
+      <div class="card controls"><button id="lab-sound-check" type="button" class="secondary">Проверить звук</button><span id="lab-audio-status" role="status" aria-live="polite">Проверьте слышимость перед партией.</span></div>
+      <div class="card controls"><button id="lab-start" type="button">Создать тестовую партию</button><button id="lab-pause" type="button" class="secondary">Пауза</button><button id="lab-resume" type="button" class="secondary">Продолжить</button><button id="lab-abort" type="button" class="secondary">Прервать тест</button></div>
+      <div id="lab-fault" class="fault" hidden></div>
+      <div id="lab-status" class="card" role="status" aria-live="polite">Тестовая партия не создана.</div>
+      <form id="lab-name-form" class="card controls" hidden><label>Имя текущего игрока<input id="lab-name" type="text" maxlength="30" autocomplete="off"></label><button type="submit">Записать имя</button></form>
+      <div id="lab-private" class="card" hidden>
+        <p id="lab-card" hidden></p>
+        <div id="lab-window"></div>
+      </div>
+      <div id="lab-clock-controls" class="card controls" hidden><button id="lab-skip" type="button" class="secondary">Завершить таймер (тест)</button></div>
+      <div class="card"><h3>Места</h3><div id="lab-players" class="device-list"></div></div>
+      <div class="card sim-panel" id="lab-sim-panel">
+        <h3>Нажать виртуальный пульт</h3><p>Выберите отдельный пульт P01…P15 и нажмите кнопку. Сигнал проходит через тот же нормализатор, что и диагностика.</p>
+        <label>Пульт <select id="lab-sim-device"></select></label>
+        <div id="lab-sim-buttons" class="sim-buttons"></div>
+        <p class="hint">Четырёхкнопочный профиль: B1 — ◀, B2 — ▶, B3 — Назад, B4 — OK. Когда фокус на этой панели, работают также ←, →, Backspace, Enter. После смены этапа дождитесь нейтрального состояния кнопок.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

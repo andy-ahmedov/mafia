@@ -1,0 +1,5 @@
+Russian narration generated with Silero v5_5_ru, speaker xenia.
+Model authors: Silero Team (https://github.com/snakers4/silero-models).
+Model license stated by the authors: CC BY-NC 4.0
+https://github.com/snakers4/silero-models/blob/master/LICENSE
+The model weights are not included in this application.

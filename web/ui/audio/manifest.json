@@ -1,0 +1,903 @@
+{
+  "model": "Silero v5_5_ru",
+  "speaker": "xenia",
+  "sampleRate": 24000,
+  "source": "https://github.com/snakers4/silero-models",
+  "license": "CC BY-NC 4.0",
+  "clips": {
+    "defense_1": {
+      "file": "defense_1.wav",
+      "text": "Оправдательная речь. Игрок номер один.",
+      "durationMs": 2662,
+      "sha256": "ed7a772faa4d785b8e6b44e403b7e54ec85dafa54f908552124bfef4d7d3dae1"
+    },
+    "defense_10": {
+      "file": "defense_10.wav",
+      "text": "Оправдательная речь. Игрок номер десять.",
+      "durationMs": 2775,
+      "sha256": "1aeaa30aff3954c3d4827e52954d7a3ae3782ef9ff1fa982e1fc3477ac2e1906"
+    },
+    "defense_11": {
+      "file": "defense_11.wav",
+      "text": "Оправдательная речь. Игрок номер одиннадцать.",
+      "durationMs": 2900,
+      "sha256": "70d6f990ad275ec1ec420228354bc9cfc05c2746bf1fde7c7e34668289a25ec3"
+    },
+    "defense_12": {
+      "file": "defense_12.wav",
+      "text": "Оправдательная речь. Игрок номер двенадцать.",
+      "durationMs": 2900,
+      "sha256": "a7b5efd55c0badf2edc19751705858d2f0cbf5f8dd745e9b2ad54aaf2ddc5696"
+    },
+    "defense_13": {
+      "file": "defense_13.wav",
+      "text": "Оправдательная речь. Игрок номер тринадцать.",
+      "durationMs": 2912,
+      "sha256": "39cd5b73427222f69fa5634d1b3fa0456212a0b6dc43c55bd587082f0b346457"
+    },
+    "defense_14": {
+      "file": "defense_14.wav",
+      "text": "Оправдательная речь. Игрок номер четырнадцать.",
+      "durationMs": 3050,
+      "sha256": "69268bd6d11b9270f054f89c902d72730269e0263acee32fb3696e6fe038de12"
+    },
+    "defense_15": {
+      "file": "defense_15.wav",
+      "text": "Оправдательная речь. Игрок номер пятнадцать.",
+      "durationMs": 2950,
+      "sha256": "fd24f75a7e8c612f3013e8e779373ac43d695c083ee4bfe1e60402034a6b19e7"
+    },
+    "defense_2": {
+      "file": "defense_2.wav",
+      "text": "Оправдательная речь. Игрок номер два.",
+      "durationMs": 2612,
+      "sha256": "2dc9b0301d6b805c2d9fcb94e4c52614b2c4cf749b5163037f4383707f5ecda3"
+    },
+    "defense_3": {
+      "file": "defense_3.wav",
+      "text": "Оправдательная речь. Игрок номер три.",
+      "durationMs": 2662,
+      "sha256": "5f4e90817f09a9a5196e9a7e4d60f93627e0f71c9c6a9c5bbe0ae228ffcd0473"
+    },
+    "defense_4": {
+      "file": "defense_4.wav",
+      "text": "Оправдательная речь. Игрок номер четыре.",
+      "durationMs": 2825,
+      "sha256": "c947e9f38ee4f4cea56e9f63084babf5361c2a0f1d4e62fa0c4aa766fce89528"
+    },
+    "defense_5": {
+      "file": "defense_5.wav",
+      "text": "Оправдательная речь. Игрок номер пять.",
+      "durationMs": 2675,
+      "sha256": "663b3722fd7733f72e5b29f89cbc0a7c313a08806e92521f59695e1259104b1e"
+    },
+    "defense_6": {
+      "file": "defense_6.wav",
+      "text": "Оправдательная речь. Игрок номер шесть.",
+      "durationMs": 2788,
+      "sha256": "1879a3ff3d8cab33bdf4d1707944ecaaa84f3945bb0b23447a809b972695c0db"
+    },
+    "defense_7": {
+      "file": "defense_7.wav",
+      "text": "Оправдательная речь. Игрок номер семь.",
+      "durationMs": 2725,
+      "sha256": "249855762a1b0a56ee81deccfe1c3206acfd4b2b6717f576faa9e3f17b2edd9a"
+    },
+    "defense_8": {
+      "file": "defense_8.wav",
+      "text": "Оправдательная речь. Игрок номер восемь.",
+      "durationMs": 2812,
+      "sha256": "bdc23611da439062804b7ed399dbe37c39c8b692549be629a516ceed501745e5"
+    },
+    "defense_9": {
+      "file": "defense_9.wav",
+      "text": "Оправдательная речь. Игрок номер девять.",
+      "durationMs": 2738,
+      "sha256": "b3748ecb389db4420c74805a78577c04c16a1bcd1ee08923db7b73709336a927"
+    },
+    "discussion": {
+      "file": "discussion.wav",
+      "text": "Начинается общее обсуждение.",
+      "durationMs": 1950,
+      "sha256": "e944327feb0622fcf45b034bfca3064ad8ab2453efe8ab942f730e5386b3ef98"
+    },
+    "eliminated_1": {
+      "file": "eliminated_1.wav",
+      "text": "Из игры выбыл игрок номер один.",
+      "durationMs": 2025,
+      "sha256": "458e8418cbbb922d0ad87e4b66fc1000f9e933ea60a2628ceef832bc11807098"
+    },
+    "eliminated_10": {
+      "file": "eliminated_10.wav",
+      "text": "Из игры выбыл игрок номер десять.",
+      "durationMs": 2162,
+      "sha256": "72c8e8aa04a6f00cf951aababad2d14833ac66262649bf93cdf95779e0ebec92"
+    },
+    "eliminated_11": {
+      "file": "eliminated_11.wav",
+      "text": "Из игры выбыл игрок номер одиннадцать.",
+      "durationMs": 2238,
+      "sha256": "3c35c9eafe3ca809286f34dded82afc8c1c8e179b99ca969384d202505f3604c"
+    },
+    "eliminated_12": {
+      "file": "eliminated_12.wav",
+      "text": "Из игры выбыл игрок номер двенадцать.",
+      "durationMs": 2238,
+      "sha256": "9cf76ebefcec2d64223e91a5fe7614d5a5a825ebae16184d8f370a97f1ef1c9a"
+    },
+    "eliminated_13": {
+      "file": "eliminated_13.wav",
+      "text": "Из игры выбыл игрок номер тринадцать.",
+      "durationMs": 2288,
+      "sha256": "1eb1415c3a2304fdf9aa71987da974d32f575da326b866a4f438a1aecac41d82"
+    },
+    "eliminated_14": {
+      "file": "eliminated_14.wav",
+      "text": "Из игры выбыл игрок номер четырнадцать.",
+      "durationMs": 2400,
+      "sha256": "0f85047ee17d7e7351c14a80364f89c85fd5a784e5c475c859f9450ebd920f3f"
+    },
+    "eliminated_15": {
+      "file": "eliminated_15.wav",
+      "text": "Из игры выбыл игрок номер пятнадцать.",
+      "durationMs": 2325,
+      "sha256": "094fe0c5a14840254083656d30ae7428b12dcb152238b4ae20a385dd4e5b57d8"
+    },
+    "eliminated_2": {
+      "file": "eliminated_2.wav",
+      "text": "Из игры выбыл игрок номер два.",
+      "durationMs": 1975,
+      "sha256": "4314dc723ccbb1bc4a5279432809955be81d529a2567d147b0afba5e470a3bdd"
+    },
+    "eliminated_3": {
+      "file": "eliminated_3.wav",
+      "text": "Из игры выбыл игрок номер три.",
+      "durationMs": 2000,
+      "sha256": "9d1f26fefc4de295e9df02641cece1e31e24dad1df6794da9b7fc81bca4f7ae8"
+    },
+    "eliminated_4": {
+      "file": "eliminated_4.wav",
+      "text": "Из игры выбыл игрок номер четыре.",
+      "durationMs": 2188,
+      "sha256": "fcc1b7be1c2689a6badd0d140ab8e055d963c9bd3b9ee59ca84c86e0a8549c51"
+    },
+    "eliminated_5": {
+      "file": "eliminated_5.wav",
+      "text": "Из игры выбыл игрок номер пять.",
+      "durationMs": 2038,
+      "sha256": "991b7fe1bd9e0458c7013474c14250aea09eb5e04d756d5f5aac33d9afb83eb4"
+    },
+    "eliminated_6": {
+      "file": "eliminated_6.wav",
+      "text": "Из игры выбыл игрок номер шесть.",
+      "durationMs": 2125,
+      "sha256": "83bd2fb4482b6808f2c44fe4c0ffa471b43d26d0737784588e6f5d803d6ced3d"
+    },
+    "eliminated_7": {
+      "file": "eliminated_7.wav",
+      "text": "Из игры выбыл игрок номер семь.",
+      "durationMs": 2062,
+      "sha256": "0fa32d0434cd033a0f30bced4ba06adc1d8b3f4bdf4a620239a25827dc99c656"
+    },
+    "eliminated_8": {
+      "file": "eliminated_8.wav",
+      "text": "Из игры выбыл игрок номер восемь.",
+      "durationMs": 2175,
+      "sha256": "fbd6c057a537608c4d64cd0a8f55fc60b0e4f7ceebdba31994bff375409ac9aa"
+    },
+    "eliminated_9": {
+      "file": "eliminated_9.wav",
+      "text": "Из игры выбыл игрок номер девять.",
+      "durationMs": 2125,
+      "sha256": "dbbdcb50e61bc0a2b58598d628d8cba0805087b8883dad757ffee2e8be2eb550"
+    },
+    "eliminated_many_end": {
+      "file": "eliminated_many_end.wav",
+      "text": "Выбывшие больше не участвуют в игре.",
+      "durationMs": 2225,
+      "sha256": "853c62ae8a901b5e5f98203c8ed768f4277c59f3e698fed3da0a8684880e0b2a"
+    },
+    "eliminated_many_intro": {
+      "file": "eliminated_many_intro.wav",
+      "text": "Из игры выбыли игроки под следующими номерами:",
+      "durationMs": 2700,
+      "sha256": "6a0f48c9144b01e871cb047ac93a720d4728e19bba12a7da58eedadd216379d8"
+    },
+    "farewell_1": {
+      "file": "farewell_1.wav",
+      "text": "Последнее слово. Игрок номер один.",
+      "durationMs": 2700,
+      "sha256": "955fbce7eaec299cebb806c262bdf200fa6680f7471d7436d1068613192bfddd"
+    },
+    "farewell_10": {
+      "file": "farewell_10.wav",
+      "text": "Последнее слово. Игрок номер десять.",
+      "durationMs": 2812,
+      "sha256": "4698b61c3be7544f24e67623d920c49895c0f0c182101b583c085fb22f1308bb"
+    },
+    "farewell_11": {
+      "file": "farewell_11.wav",
+      "text": "Последнее слово. Игрок номер одиннадцать.",
+      "durationMs": 2938,
+      "sha256": "23e90554a064b25f80d09a308c9938fc5dbea011d3180689ff19d241f6347894"
+    },
+    "farewell_12": {
+      "file": "farewell_12.wav",
+      "text": "Последнее слово. Игрок номер двенадцать.",
+      "durationMs": 2938,
+      "sha256": "d76e38280c6aab570a47192dac8205b0bf52bd2be71db9f64a65b2e7c100b640"
+    },
+    "farewell_13": {
+      "file": "farewell_13.wav",
+      "text": "Последнее слово. Игрок номер тринадцать.",
+      "durationMs": 2962,
+      "sha256": "0b537bf35904d03e6625d6574e598d750e6fde096f579886c090b1970db1511a"
+    },
+    "farewell_14": {
+      "file": "farewell_14.wav",
+      "text": "Последнее слово. Игрок номер четырнадцать.",
+      "durationMs": 3088,
+      "sha256": "3f3c8f97a89fc86918135e53ee96db6391477a49fcb772d15bd697cf4f146693"
+    },
+    "farewell_15": {
+      "file": "farewell_15.wav",
+      "text": "Последнее слово. Игрок номер пятнадцать.",
+      "durationMs": 2988,
+      "sha256": "32cc40e26441f7477492e8b6167e6c975e94dd4bde67296c95eca63a1bb06b35"
+    },
+    "farewell_2": {
+      "file": "farewell_2.wav",
+      "text": "Последнее слово. Игрок номер два.",
+      "durationMs": 2650,
+      "sha256": "65cafd9c0add6962b54e686bb2fa0aa0192807df90f7015e06a0ab8dbd71fa32"
+    },
+    "farewell_3": {
+      "file": "farewell_3.wav",
+      "text": "Последнее слово. Игрок номер три.",
+      "durationMs": 2662,
+      "sha256": "3ad71cfa4f82195d293e1ec47efbcac1e07a4cf839400d39f12f61f12bcb1019"
+    },
+    "farewell_4": {
+      "file": "farewell_4.wav",
+      "text": "Последнее слово. Игрок номер четыре.",
+      "durationMs": 2875,
+      "sha256": "4b903cd4e51cd30e774114697748a0e64e82a60eed9593d1e63f98c898030c73"
+    },
+    "farewell_5": {
+      "file": "farewell_5.wav",
+      "text": "Последнее слово. Игрок номер пять.",
+      "durationMs": 2725,
+      "sha256": "a6c0747cc2b0d14516a15b243c67793b9d4a8f40200c79d5636f88b5d5d6490c"
+    },
+    "farewell_6": {
+      "file": "farewell_6.wav",
+      "text": "Последнее слово. Игрок номер шесть.",
+      "durationMs": 2800,
+      "sha256": "37396c613435ba83968e136bca0c32f4cd18bc46017ab42d757e2916f3d0d334"
+    },
+    "farewell_7": {
+      "file": "farewell_7.wav",
+      "text": "Последнее слово. Игрок номер семь.",
+      "durationMs": 2738,
+      "sha256": "a3f053d1f44424afa46519c9ddba59f9df9da8619075324347c092a8b7fe7fe0"
+    },
+    "farewell_8": {
+      "file": "farewell_8.wav",
+      "text": "Последнее слово. Игрок номер восемь.",
+      "durationMs": 2838,
+      "sha256": "3addb36827d908aeb6c623c47f809dd3f2f9d92eb7d604628f08d1fd5f40dd8d"
+    },
+    "farewell_9": {
+      "file": "farewell_9.wav",
+      "text": "Последнее слово. Игрок номер девять.",
+      "durationMs": 2825,
+      "sha256": "a78d8b3cfeced5ec7f08323ed5a917b57586d734e39581bbb448ee8c6e25c0d7"
+    },
+    "kamikaze_1": {
+      "file": "kamikaze_1.wav",
+      "text": "Камикадзе, игрок номер один, выберите, кого забрать с собой.",
+      "durationMs": 3875,
+      "sha256": "7b573554a29f6ea9a3ba49a02034dbc6e780c389dc2a3d635dc84a622bd09499"
+    },
+    "kamikaze_10": {
+      "file": "kamikaze_10.wav",
+      "text": "Камикадзе, игрок номер десять, выберите, кого забрать с собой.",
+      "durationMs": 3975,
+      "sha256": "9f507147a0b84a1058ad4a006b1b62c724dabb94b67f02b6f5fbec1f8f28f56f"
+    },
+    "kamikaze_11": {
+      "file": "kamikaze_11.wav",
+      "text": "Камикадзе, игрок номер одиннадцать, выберите, кого забрать с собой.",
+      "durationMs": 4075,
+      "sha256": "aff2b113d088ae074f1724cbeed5d38a3926892e6645bef6b56052c2a5881618"
+    },
+    "kamikaze_12": {
+      "file": "kamikaze_12.wav",
+      "text": "Камикадзе, игрок номер двенадцать, выберите, кого забрать с собой.",
+      "durationMs": 4138,
+      "sha256": "09b4fef390cecce06ef0675ca47c3f1bb713763eed3cbde30b24532595f09174"
+    },
+    "kamikaze_13": {
+      "file": "kamikaze_13.wav",
+      "text": "Камикадзе, игрок номер тринадцать, выберите, кого забрать с собой.",
+      "durationMs": 4162,
+      "sha256": "c3c54a32b7a5662140266ed267dd9c7e6f8449b44dad430e760f461b64a7b27d"
+    },
+    "kamikaze_14": {
+      "file": "kamikaze_14.wav",
+      "text": "Камикадзе, игрок номер четырнадцать, выберите, кого забрать с собой.",
+      "durationMs": 4225,
+      "sha256": "052088a6e71c8bc48fec853964623bf76b6399919b08f2c21b7b382b6720109e"
+    },
+    "kamikaze_15": {
+      "file": "kamikaze_15.wav",
+      "text": "Камикадзе, игрок номер пятнадцать, выберите, кого забрать с собой.",
+      "durationMs": 4162,
+      "sha256": "ff7cf92913e353a4a205f4f048416ada292809ac8c043ac91eddc6f522b56413"
+    },
+    "kamikaze_2": {
+      "file": "kamikaze_2.wav",
+      "text": "Камикадзе, игрок номер два, выберите, кого забрать с собой.",
+      "durationMs": 4038,
+      "sha256": "b7492aab84f05a68ed0417103a3ad8dd1d0897de41bb880cc92ec318f378e7e4"
+    },
+    "kamikaze_3": {
+      "file": "kamikaze_3.wav",
+      "text": "Камикадзе, игрок номер три, выберите, кого забрать с собой.",
+      "durationMs": 3988,
+      "sha256": "8b7d95caa88352d7f0e22a042eb00ed558050c026d9b4698b250dc17afbbbe85"
+    },
+    "kamikaze_4": {
+      "file": "kamikaze_4.wav",
+      "text": "Камикадзе, игрок номер четыре, выберите, кого забрать с собой.",
+      "durationMs": 4138,
+      "sha256": "1d59eed84c8cd82bb29c80a21a80714b9d019bdd59db6ea13a145539fdbbf7f3"
+    },
+    "kamikaze_5": {
+      "file": "kamikaze_5.wav",
+      "text": "Камикадзе, игрок номер пять, выберите, кого забрать с собой.",
+      "durationMs": 3912,
+      "sha256": "5ba4499aca7c18fae945a80ad03a36b53cb84318aacb3c55f6d63660b05372bb"
+    },
+    "kamikaze_6": {
+      "file": "kamikaze_6.wav",
+      "text": "Камикадзе, игрок номер шесть, выберите, кого забрать с собой.",
+      "durationMs": 4012,
+      "sha256": "bc5a804f249e0dc4615e4725385d835ebd34f5f5c5d1a2c470753ed57420f286"
+    },
+    "kamikaze_7": {
+      "file": "kamikaze_7.wav",
+      "text": "Камикадзе, игрок номер семь, выберите, кого забрать с собой.",
+      "durationMs": 3925,
+      "sha256": "36342b97992bfbd29db180c8f5c2e7de476371d00fa8c3920a3d1fd9bcb9efca"
+    },
+    "kamikaze_8": {
+      "file": "kamikaze_8.wav",
+      "text": "Камикадзе, игрок номер восемь, выберите, кого забрать с собой.",
+      "durationMs": 4000,
+      "sha256": "9004cca792e40c89e75157e62745269f3286dc6383527099b78770e6169323c6"
+    },
+    "kamikaze_9": {
+      "file": "kamikaze_9.wav",
+      "text": "Камикадзе, игрок номер девять, выберите, кого забрать с собой.",
+      "durationMs": 3938,
+      "sha256": "f3208bdb9c89aa2b97f50de28a9aa2f75385318e8b0e043e426e3791d8f8f286"
+    },
+    "mafia_intro": {
+      "file": "mafia_intro.wav",
+      "text": "Мафия просыпается для знакомства. Посмотрите на свою команду. После знакомства закройте глаза.",
+      "durationMs": 5962,
+      "sha256": "cc3c05299cfec78c125645cf373b70aa08a5a8c621b17900f297d5b3dd7cc402"
+    },
+    "morning": {
+      "file": "morning.wav",
+      "text": "Наступило утро.",
+      "durationMs": 1188,
+      "sha256": "7e128b75421a17b7039b5fbb0da6a0806b59c4eeeb58b0592df7ebb36b7adab5"
+    },
+    "next_phase": {
+      "file": "next_phase.wav",
+      "text": "Этап завершён. Игра продолжается.",
+      "durationMs": 2650,
+      "sha256": "fc5827e0da1039e750b8cb3d95d2ac9bcb8f73fffb1d5eb4226c4f2d8a9e73d5"
+    },
+    "night_detective": {
+      "file": "night_detective.wav",
+      "text": "Комиссар просыпается. Выберите игрока для проверки.",
+      "durationMs": 3588,
+      "sha256": "416f61439066d1f99ebd33de7518fe936fb9c14eb2d28a7ab0c2b0c798cb8eca"
+    },
+    "night_doctor": {
+      "file": "night_doctor.wav",
+      "text": "Доктор просыпается. Выберите игрока для лечения.",
+      "durationMs": 3512,
+      "sha256": "63a40a2768509a04051dbf25374cf1c4a4fcc01948681a5683913cc69db96618"
+    },
+    "night_don": {
+      "file": "night_don.wav",
+      "text": "Дон просыпается. Выберите игрока для проверки.",
+      "durationMs": 3375,
+      "sha256": "c9cbeba89d2772b991ffc83932eb1090964f5daa12979a9d5d9ab9f800204c7f"
+    },
+    "night_mafia": {
+      "file": "night_mafia.wav",
+      "text": "Мафия просыпается. Выберите цель и подтвердите решение.",
+      "durationMs": 3938,
+      "sha256": "5d898a83544b9f0ca7f3d0cf941e444d33b64e345610cb317189110b68cb0962"
+    },
+    "night_maniac": {
+      "file": "night_maniac.wav",
+      "text": "Маньяк просыпается. Выберите цель.",
+      "durationMs": 2812,
+      "sha256": "aa1ab35196fe8741907f7a735977e72d799a863475e58df01e0622e7e36e507e"
+    },
+    "night_result": {
+      "file": "night_result.wav",
+      "text": "Результат проверки показан на экране. Запомните его.",
+      "durationMs": 3550,
+      "sha256": "7c870981f5770d638ddf22c4e5b34c77b209c239a2018f3e055ab29fcabeac42"
+    },
+    "night_sleep": {
+      "file": "night_sleep.wav",
+      "text": "Наступает ночь. Все игроки закрывают глаза.",
+      "durationMs": 3150,
+      "sha256": "76dad27ae041f3dbc71b0c37de2e012da769922d1daab7a6dcc03c796402a795"
+    },
+    "no_elimination": {
+      "file": "no_elimination.wav",
+      "text": "Из игры никто не выбыл.",
+      "durationMs": 1575,
+      "sha256": "95264dfdab663c755cfc571319deabbe3ce216bb92304906c595a273c11e73fa"
+    },
+    "nomination_1": {
+      "file": "nomination_1.wav",
+      "text": "Игрок номер один, предложите кандидата или пропустите ход.",
+      "durationMs": 3525,
+      "sha256": "3678eb90fd6ada5940281f9d764735220db8cfd8fb22734cd5093852d4269179"
+    },
+    "nomination_10": {
+      "file": "nomination_10.wav",
+      "text": "Игрок номер десять, предложите кандидата или пропустите ход.",
+      "durationMs": 3600,
+      "sha256": "d5d42a5626fc142d0bde886376a178583543962cd6bff93ac2461c4aa6a587f4"
+    },
+    "nomination_11": {
+      "file": "nomination_11.wav",
+      "text": "Игрок номер одиннадцать, предложите кандидата или пропустите ход.",
+      "durationMs": 3662,
+      "sha256": "08b4f706422b088d383cdca3dcefdfd065ebc834ea6d6dea092fb175554079f4"
+    },
+    "nomination_12": {
+      "file": "nomination_12.wav",
+      "text": "Игрок номер двенадцать, предложите кандидата или пропустите ход.",
+      "durationMs": 3675,
+      "sha256": "568d8800e34ecb5ea69c5a321bea1adbb45435c1f61988ba69285feddf47f0ab"
+    },
+    "nomination_13": {
+      "file": "nomination_13.wav",
+      "text": "Игрок номер тринадцать, предложите кандидата или пропустите ход.",
+      "durationMs": 3688,
+      "sha256": "d1454c8a4bcf1c4fdee4eb71f88fa214bd434b851330277c5cd8d1c32bc120e8"
+    },
+    "nomination_14": {
+      "file": "nomination_14.wav",
+      "text": "Игрок номер четырнадцать, предложите кандидата или пропустите ход.",
+      "durationMs": 3812,
+      "sha256": "1e540777ed0edc986484f3b5e9485ee376cd8bdeee66605a5419da1cf94b0ad8"
+    },
+    "nomination_15": {
+      "file": "nomination_15.wav",
+      "text": "Игрок номер пятнадцать, предложите кандидата или пропустите ход.",
+      "durationMs": 3725,
+      "sha256": "5e1e75dd5567ac81650250c51b5d35746fbd7480b9c0b87469ff39f881917f1c"
+    },
+    "nomination_2": {
+      "file": "nomination_2.wav",
+      "text": "Игрок номер два, предложите кандидата или пропустите ход.",
+      "durationMs": 3662,
+      "sha256": "60fd1543b822ebcea72cce621c30eacff1963a167b771495abe872ece871bac0"
+    },
+    "nomination_3": {
+      "file": "nomination_3.wav",
+      "text": "Игрок номер три, предложите кандидата или пропустите ход.",
+      "durationMs": 3588,
+      "sha256": "09e28566a41ed5345f7591ce16c9216a5c1767e9a245566c45e6c3d60b891351"
+    },
+    "nomination_4": {
+      "file": "nomination_4.wav",
+      "text": "Игрок номер четыре, предложите кандидата или пропустите ход.",
+      "durationMs": 3688,
+      "sha256": "e586ad6eb424694b3785d47f94873a4a58a61b285a36d81127090d568241de0d"
+    },
+    "nomination_5": {
+      "file": "nomination_5.wav",
+      "text": "Игрок номер пять, предложите кандидата или пропустите ход.",
+      "durationMs": 3525,
+      "sha256": "a26955bb552bff8fa1e13e8f66e957185f981385b2d324357e8c42b6e0ef2cec"
+    },
+    "nomination_6": {
+      "file": "nomination_6.wav",
+      "text": "Игрок номер шесть, предложите кандидата или пропустите ход.",
+      "durationMs": 3588,
+      "sha256": "27ab4a15b6802ba81d8e6e0c1ae0ac74eda867080b8594c42d972e583b1f3097"
+    },
+    "nomination_7": {
+      "file": "nomination_7.wav",
+      "text": "Игрок номер семь, предложите кандидата или пропустите ход.",
+      "durationMs": 3512,
+      "sha256": "e3acccc03a4f7d75e8174d83ccf73404e1bac9aeb75d417501abfadcd492a14a"
+    },
+    "nomination_8": {
+      "file": "nomination_8.wav",
+      "text": "Игрок номер восемь, предложите кандидата или пропустите ход.",
+      "durationMs": 3625,
+      "sha256": "6f37077d981b7255461bec214126871a3814084d29e395c51a7a45145c0eae83"
+    },
+    "nomination_9": {
+      "file": "nomination_9.wav",
+      "text": "Игрок номер девять, предложите кандидата или пропустите ход.",
+      "durationMs": 3550,
+      "sha256": "082573bb43279eb7edfe63aa86e4c93c3e765caa8ea139731c38c0789e8f76e1"
+    },
+    "number_1": {
+      "file": "number_1.wav",
+      "text": "Один.",
+      "durationMs": 688,
+      "sha256": "95745c4a5015805576e6bda9a7543274e3f4d730d622017325a985b01f721159"
+    },
+    "number_10": {
+      "file": "number_10.wav",
+      "text": "Десять.",
+      "durationMs": 838,
+      "sha256": "cf50413812a692203ff12ea0fdb1aefef38144dceff379ecb753c10aa566586f"
+    },
+    "number_11": {
+      "file": "number_11.wav",
+      "text": "Одиннадцать.",
+      "durationMs": 925,
+      "sha256": "43e1c5585228961e0d3243fdd87f5a3ee2f40048eaeba5fc3c728a397c4b2aaf"
+    },
+    "number_12": {
+      "file": "number_12.wav",
+      "text": "Двенадцать.",
+      "durationMs": 950,
+      "sha256": "a056c204a52cb4c921070010760daa2bc649993a9ced8f9a0097a10bb17c1496"
+    },
+    "number_13": {
+      "file": "number_13.wav",
+      "text": "Тринадцать.",
+      "durationMs": 912,
+      "sha256": "9dffd5181bf6bda239430b1ebb49c8b50db673321915e62240bbccd10711f716"
+    },
+    "number_14": {
+      "file": "number_14.wav",
+      "text": "Четырнадцать.",
+      "durationMs": 988,
+      "sha256": "1897b5e173a89a7799683d8ef0ffe76f96e4507076350a2c8abacb2c52b3f76a"
+    },
+    "number_15": {
+      "file": "number_15.wav",
+      "text": "Пятнадцать.",
+      "durationMs": 912,
+      "sha256": "eba3950feb56f8e1b85d6aa8884add907c2115b40b8b544a64fdadc0b5ca8cdd"
+    },
+    "number_2": {
+      "file": "number_2.wav",
+      "text": "Два.",
+      "durationMs": 638,
+      "sha256": "663a914191fd050e209dbe2f82f731243c309b9eb9da7cf946f9ad622835e468"
+    },
+    "number_3": {
+      "file": "number_3.wav",
+      "text": "Три.",
+      "durationMs": 538,
+      "sha256": "2c82ebd9947ad886e8a5872d5845d9abc95f468201a99e868c5550d298aba5f9"
+    },
+    "number_4": {
+      "file": "number_4.wav",
+      "text": "Четыре.",
+      "durationMs": 788,
+      "sha256": "8c810afe7b54e830ed7761be05c30ee1daafc1a4fcb7ac209753be8096ffeb1e"
+    },
+    "number_5": {
+      "file": "number_5.wav",
+      "text": "Пять.",
+      "durationMs": 650,
+      "sha256": "6fb9e847a825a1f1a7bc497cc0891ac7c7a8925b55bd27d63a134642602cc2f4"
+    },
+    "number_6": {
+      "file": "number_6.wav",
+      "text": "Шесть.",
+      "durationMs": 775,
+      "sha256": "82c52b0e0516b363d1f6ec0d70630a3ff326e6a51b1d0cc5b950645a60665fd7"
+    },
+    "number_7": {
+      "file": "number_7.wav",
+      "text": "Семь.",
+      "durationMs": 638,
+      "sha256": "d769f3cf9bd7f069cbefe39877c0cf211f8144a8898e8456ebf0eb8e507a74a6"
+    },
+    "number_8": {
+      "file": "number_8.wav",
+      "text": "Восемь.",
+      "durationMs": 812,
+      "sha256": "dfe8a38f8f5c02f801653d05439dfac92382ad1fcc93def9fa68046f4f39f60b"
+    },
+    "number_9": {
+      "file": "number_9.wav",
+      "text": "Девять.",
+      "durationMs": 788,
+      "sha256": "0807b33281b11df8390dfbc671ab5bb27791ff5075596885840b5ca8ab92981d"
+    },
+    "outcome_city": {
+      "file": "outcome_city.wav",
+      "text": "Игра окончена. Победил город.",
+      "durationMs": 2288,
+      "sha256": "e57ba8cd4ccef47d02f8635af599badc54bd3354fe9512db731ecc3b065136a1"
+    },
+    "outcome_draw_all_dead": {
+      "file": "outcome_draw_all_dead.wav",
+      "text": "Игра окончена. Все игроки выбыли. Ничья.",
+      "durationMs": 3525,
+      "sha256": "c36d27860454b3c79fe58b1768d9054a75ec5ee69329d5592276e5b64a1229dc"
+    },
+    "outcome_draw_max_days": {
+      "file": "outcome_draw_max_days.wav",
+      "text": "Игра окончена. Достигнут предел дней. Ничья.",
+      "durationMs": 3662,
+      "sha256": "7440a878da401ff884baaff0ddf7b2f17322ac8d26aea585a66903c7cec8372c"
+    },
+    "outcome_mafia": {
+      "file": "outcome_mafia.wav",
+      "text": "Игра окончена. Победила мафия.",
+      "durationMs": 2450,
+      "sha256": "a1ef6b0649cefaf610e6c7da8c8f2fb7143c64584d0a679c783f293206cfde8d"
+    },
+    "outcome_maniac": {
+      "file": "outcome_maniac.wav",
+      "text": "Игра окончена. Победил маньяк.",
+      "durationMs": 2338,
+      "sha256": "2ccd49b9eeba47332224635444bdd26143ce0dae9337457248b6daee18217687"
+    },
+    "runoff_discussion": {
+      "file": "runoff_discussion.wav",
+      "text": "Перед повторным голосованием начинается короткое обсуждение.",
+      "durationMs": 3325,
+      "sha256": "ec8e7149031bf34c0823175bca9d73f2108782d20f771135ace63fe5f5f8279c"
+    },
+    "sleep_detective": {
+      "file": "sleep_detective.wav",
+      "text": "Комиссар засыпает.",
+      "durationMs": 1450,
+      "sha256": "9bef7bc00a011ef97c30289055eb12b78e1548e3ea7f691b79d6ae80f85e9432"
+    },
+    "sleep_doctor": {
+      "file": "sleep_doctor.wav",
+      "text": "Доктор засыпает.",
+      "durationMs": 1312,
+      "sha256": "2c5673549fe2af6f74f7f09bb2a8d974c56c836a60707782519e5c1f7d1a47f5"
+    },
+    "sleep_don": {
+      "file": "sleep_don.wav",
+      "text": "Дон засыпает.",
+      "durationMs": 1225,
+      "sha256": "965a0a1f215d05f74d72b7fccbf743e4b89c1e80f3da3debe6453ca4e3469739"
+    },
+    "sleep_mafia": {
+      "file": "sleep_mafia.wav",
+      "text": "Мафия засыпает.",
+      "durationMs": 1375,
+      "sha256": "bcdedac6fac6364891b8dcd4087a49dd329e41368eb0db4bc249f05abc771ce2"
+    },
+    "sleep_maniac": {
+      "file": "sleep_maniac.wav",
+      "text": "Маньяк засыпает.",
+      "durationMs": 1375,
+      "sha256": "dc7f9bc8a1b26337fc86fb0691012a8e56993440e5259dd9bf97365465f26fa8"
+    },
+    "sound_check": {
+      "file": "sound_check.wav",
+      "text": "Проверка звука. Если вы слышите эту фразу, голос ведущего работает.",
+      "durationMs": 4675,
+      "sha256": "ff31e9e5ae3dd4ebc1f50bc84bbdc90ad3fdf97cc1472c6572f59cc8db9fa292"
+    },
+    "speech_1": {
+      "file": "speech_1.wav",
+      "text": "Говорит игрок номер один.",
+      "durationMs": 1662,
+      "sha256": "8a7e2997b4718345138f774b062137f477194bcd56c1ee869066f7f47b41b089"
+    },
+    "speech_10": {
+      "file": "speech_10.wav",
+      "text": "Говорит игрок номер десять.",
+      "durationMs": 1762,
+      "sha256": "abc2b35f9b35f0b47e084168cb0c8fb8c5a29a6a7b9945f11934e363171a5aae"
+    },
+    "speech_11": {
+      "file": "speech_11.wav",
+      "text": "Говорит игрок номер одиннадцать.",
+      "durationMs": 1875,
+      "sha256": "bcd234dae2d7106ff39195b1944742a0bcb160bbeae2ffaa90bd8b59f80a3116"
+    },
+    "speech_12": {
+      "file": "speech_12.wav",
+      "text": "Говорит игрок номер двенадцать.",
+      "durationMs": 1862,
+      "sha256": "162cb1e99dab2e922f07db9242eae2e1e0fae2cc0c4a3a7606ec5c5eed624a3a"
+    },
+    "speech_13": {
+      "file": "speech_13.wav",
+      "text": "Говорит игрок номер тринадцать.",
+      "durationMs": 1925,
+      "sha256": "7d42c013c3f83dfa255a54ccb607dd6683783c2b92bc8a10a8657136a76a94a7"
+    },
+    "speech_14": {
+      "file": "speech_14.wav",
+      "text": "Говорит игрок номер четырнадцать.",
+      "durationMs": 2025,
+      "sha256": "379c47b768df104c68dfd795361122ebf03fdb2cd164a6fa3e85b8cbe3292c46"
+    },
+    "speech_15": {
+      "file": "speech_15.wav",
+      "text": "Говорит игрок номер пятнадцать.",
+      "durationMs": 1912,
+      "sha256": "ded96906cfc08b114879e1f63efa99d4fc6b375642c464dd61df3ab39e646e1e"
+    },
+    "speech_2": {
+      "file": "speech_2.wav",
+      "text": "Говорит игрок номер два.",
+      "durationMs": 1588,
+      "sha256": "c0de98cf397e458f82c214e0019653573dfacf39ac1a3053a5e18badf5929dd0"
+    },
+    "speech_3": {
+      "file": "speech_3.wav",
+      "text": "Говорит игрок номер три.",
+      "durationMs": 1650,
+      "sha256": "8ac627d184af74b6168dd1a1bca0d6ade0e099395ed6a86d35ad4499b4417ecc"
+    },
+    "speech_4": {
+      "file": "speech_4.wav",
+      "text": "Говорит игрок номер четыре.",
+      "durationMs": 1825,
+      "sha256": "74595fc6a22e064c89a833241e9d972ffeb027c5de60c8ab0b19f90f9d3be382"
+    },
+    "speech_5": {
+      "file": "speech_5.wav",
+      "text": "Говорит игрок номер пять.",
+      "durationMs": 1662,
+      "sha256": "38c1e80119353716247a9a9fe522e906a7e38c266638ad3cb36be940ab839fe4"
+    },
+    "speech_6": {
+      "file": "speech_6.wav",
+      "text": "Говорит игрок номер шесть.",
+      "durationMs": 1738,
+      "sha256": "fe0effe6d97cb7dfafb823f29cfc495bf418deaec441b727a080af8b4df6f97e"
+    },
+    "speech_7": {
+      "file": "speech_7.wav",
+      "text": "Говорит игрок номер семь.",
+      "durationMs": 1675,
+      "sha256": "76e90b2ea37c208ecfb41e01de0aaa74b68bccf536b98f2834418c0e5f9aaf2f"
+    },
+    "speech_8": {
+      "file": "speech_8.wav",
+      "text": "Говорит игрок номер восемь.",
+      "durationMs": 1788,
+      "sha256": "dfd74536a9ec81f5bb0f5870acf6e9bb1d74acdde7b82ba0f59ea777becfb0f2"
+    },
+    "speech_9": {
+      "file": "speech_9.wav",
+      "text": "Говорит игрок номер девять.",
+      "durationMs": 1762,
+      "sha256": "4f4a4f058dba982b7650795d9dfff51ad1ce01b25b433cc3097da46ed17feb10"
+    },
+    "technical_pause": {
+      "file": "technical_pause.wav",
+      "text": "Техническая пауза. Ожидайте возобновления игры.",
+      "durationMs": 3375,
+      "sha256": "b60a729ef9125a02100c63ea7fb618a67bc8b030050c92ad384deeff1a571311"
+    },
+    "technical_resume": {
+      "file": "technical_resume.wav",
+      "text": "Игра продолжается. Внимательно слушайте объявление.",
+      "durationMs": 3450,
+      "sha256": "0d7a4c8f84a428a5e0097392f907875f496b54bf2388eb069bc511f45b3936a9"
+    },
+    "vote_1": {
+      "file": "vote_1.wav",
+      "text": "Голосует игрок номер один. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4375,
+      "sha256": "c8aa46d34e1620ad66b1575ad656aed38c0c157e286f043bd8ac4d75e134b7d3"
+    },
+    "vote_10": {
+      "file": "vote_10.wav",
+      "text": "Голосует игрок номер десять. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4462,
+      "sha256": "0ec030930520faf50c79df1cd081f79ac75c7b7ba7e5a7cd33ceddb3c3bef255"
+    },
+    "vote_11": {
+      "file": "vote_11.wav",
+      "text": "Голосует игрок номер одиннадцать. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4575,
+      "sha256": "0acc7cbf4f9779e2c916a1018d77f59466053a75cbd5dab4503973f3593beaf7"
+    },
+    "vote_12": {
+      "file": "vote_12.wav",
+      "text": "Голосует игрок номер двенадцать. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4588,
+      "sha256": "f941d0d4676a758bcbd7c47e61186f2a87d6c6b9d87e925854a2b173e21fc24d"
+    },
+    "vote_13": {
+      "file": "vote_13.wav",
+      "text": "Голосует игрок номер тринадцать. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4638,
+      "sha256": "eef46da8cf1857bd3fbfa1054be23e8c25e380dd67db40df130a9b18ad07bb83"
+    },
+    "vote_14": {
+      "file": "vote_14.wav",
+      "text": "Голосует игрок номер четырнадцать. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4712,
+      "sha256": "78edc441ba301554659706a862803b34bce3481f7c6684487847c6537056c8b3"
+    },
+    "vote_15": {
+      "file": "vote_15.wav",
+      "text": "Голосует игрок номер пятнадцать. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4625,
+      "sha256": "ae30d27b273cee788519210af7b24418ac73147f0cfd9daadfde0857d9ba1d5d"
+    },
+    "vote_2": {
+      "file": "vote_2.wav",
+      "text": "Голосует игрок номер два. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4488,
+      "sha256": "6241a7c8b34ee45e0f9352768e3e50c8f8f814997461fdec1c9500eb5fe6e473"
+    },
+    "vote_3": {
+      "file": "vote_3.wav",
+      "text": "Голосует игрок номер три. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4550,
+      "sha256": "fdebe912aae690f1abab43f98be4872f74c12da0de66ebd1576f36d0e74f560d"
+    },
+    "vote_4": {
+      "file": "vote_4.wav",
+      "text": "Голосует игрок номер четыре. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4638,
+      "sha256": "8142bed2af8803e3ac59f78f8e46099b647d172df432877d3c446b1955fd1a95"
+    },
+    "vote_5": {
+      "file": "vote_5.wav",
+      "text": "Голосует игрок номер пять. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4412,
+      "sha256": "9cd76ae7e03eb2d619a485a78c212a8e0ef78c47b35d009c35233252818583fc"
+    },
+    "vote_6": {
+      "file": "vote_6.wav",
+      "text": "Голосует игрок номер шесть. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4500,
+      "sha256": "e4fa603fcaa2f5717a4ec1b7b38fe1cdf6040f7ae79938d18aa4d1ef385d1a74"
+    },
+    "vote_7": {
+      "file": "vote_7.wav",
+      "text": "Голосует игрок номер семь. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4450,
+      "sha256": "6e7044f772337094225354b0790d154080d710bf9dec2ffe710d9eb90c863c87"
+    },
+    "vote_8": {
+      "file": "vote_8.wav",
+      "text": "Голосует игрок номер восемь. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4525,
+      "sha256": "8e00290f08455fb387a7b55c9f18ce4b0e4758288a41ed9d90ca3963c4ff9a8d"
+    },
+    "vote_9": {
+      "file": "vote_9.wav",
+      "text": "Голосует игрок номер девять. Выберите кандидата и подтвердите голос.",
+      "durationMs": 4462,
+      "sha256": "12702af9f05c25bc5a1dd0701a6b6a89a19275f8097712b64580b06189afb46e"
+    },
+    "vote_all": {
+      "file": "vote_all.wav",
+      "text": "Все участники голосуют своими пультами. Подтвердите выбранный номер.",
+      "durationMs": 4038,
+      "sha256": "6295a94fd17cb54e0c404c11aef4f767fc210df7fe9b58dc139a85dceff9a0e8"
+    }
+  }
+}

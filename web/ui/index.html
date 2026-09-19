@@ -1,85 +1,327 @@
 <!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mafia Host — настройка</title>
-  <link rel="stylesheet" href="/ui/style.css">
-  <script src="/ui/app.js" type="module"></script>
-</head>
-<body>
-  <header class="masthead">
-    <a class="brand" href="#" aria-label="Mafia Host"><span class="brand-mark">M</span><span>MAFIA<small id="mode">ЛОКАЛЬНАЯ ИГРА</small></span></a>
-    <nav class="tabs" aria-label="Разделы"><button type="button" class="selected" data-tab="devices">Пульты</button><button type="button" data-tab="rules">Правила</button><button type="button" data-tab="lab" id="lab-tab" hidden>Тестовая партия</button></nav>
-    <button id="shutdown" type="button" class="quiet">Выйти из приложения</button>
-  </header>
-  <main>
-    <p id="stage" class="sr-only"></p>
-    <div id="notice" class="notice" role="status" aria-live="polite"></div>
-    <section id="devices" class="panel">
-      <div class="section-head"><div><span class="eyebrow">01 / ВВОД</span><h2>Источники и калибровка</h2></div><span id="device-count" class="count"></span></div>
-      <p>Каждое подключение показано отдельно. Калибровка сохраняет раскладку для устройств той же модели; принадлежность игроку назначается при раздаче в будущем этапе.</p>
-      <div id="fault" class="fault" hidden></div>
-      <div id="device-list" class="device-list"></div>
-      <div class="card calibration">
-        <h3>Назначить кнопки</h3>
-        <div class="controls"><label>Источник<select id="cal-device"></select></label><label>Раскладка<select id="cal-mode"><option value="four">4 кнопки</option><option value="numbers">Номерные кнопки + OK + Назад</option></select></label><label id="cal-count-wrap" hidden>Кнопки мест 1…<select id="cal-count"></select></label><button id="cal-start" type="button">Начать</button><button id="cal-cancel" type="button" class="secondary">Отменить</button></div>
-        <p id="cal-progress" aria-live="polite">Выберите источник и начните калибровку.</p>
-      </div>
-      <div id="sim-panel" class="card sim-panel" hidden>
-        <h3>Диагностика физических каналов</h3><p>Здесь B1…B17 — сырые каналы виртуального устройства, а не номера игроков. Они проходят через калибровку и нормализатор. Для игровых решений используйте понятный пульт на вкладке «Тестовая партия».</p>
-        <label>Пульт <select id="sim-device"></select></label>
-        <div id="sim-buttons" class="sim-buttons"></div>
-        <p class="hint">Для B1–B4: ←, →, Backspace, Enter, когда фокус в этом блоке.</p>
-      </div>
-      <div class="card"><h3>Последние нажатия</h3><div id="edge-list" class="edge-list" aria-live="polite"></div></div>
-    </section>
-    <section id="rules" class="panel" hidden>
-      <div class="section-head"><div><span class="eyebrow">02 / ПРАВИЛА</span><h2>Конфигурация</h2></div></div>
-      <p>Изменения проверяются сервером, сохраняются и экспортируются. В режиме симуляции их можно проверить на отдельном тестовом стенде. Обычный игровой интерфейс ещё не готов.</p>
-      <div class="card toolbar"><label>Пресет<select id="presets"></select></label><button id="load-preset" type="button">Загрузить</button><label>Имя своего пресета<input id="preset-name" type="text" maxlength="40" placeholder="Например, семейная игра"></label><button id="save-preset" type="button" class="secondary">Сохранить пресет</button></div>
-      <div id="rules-lock" class="test-banner" role="status" hidden>Настройки текущей партии зафиксированы. Изменить их можно после завершения или прерывания теста.</div>
-      <nav id="rule-links" class="rule-links" aria-label="Разделы настроек"></nav>
-      <div id="rules-summary" class="rules-summary surface"></div>
-      <div id="form-sections"></div>
-      <div class="card actions"><button id="save-config" type="button">Сохранить настройки</button><button id="export-config" type="button" class="secondary">Экспорт JSON</button><label class="file-label">Импорт JSON<input id="import-config" type="file" accept="application/json,.json"></label><button id="reset-config" type="button" class="secondary">Сбросить к значениям по умолчанию</button></div>
-      <div id="config-status" class="config-status" role="status" aria-live="polite"></div>
-    </section>
-    <section id="lab" class="panel" hidden>
-      <div class="game-heading"><span class="eyebrow">ИГРОВОЙ СТОЛ</span><span id="lab-day" class="muted">Новая история</span></div>
-      <div class="stage-layout">
-        <section class="stage-card surface" aria-labelledby="lab-title">
-          <div class="stage-copy"><span id="lab-eyebrow" class="eyebrow">ПОДГОТОВКА</span><h1 id="lab-title">Город ждёт</h1><p id="lab-actor" class="stage-actor"></p><p id="lab-instruction" class="muted"></p></div>
-          <div class="timer" role="timer" aria-label="Оставшееся время"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="timer-track" cx="60" cy="60" r="54"/><circle id="timer-progress" cx="60" cy="60" r="54" pathLength="100"/></svg><div><strong id="lab-time">—</strong><span id="lab-time-label">Ожидание</span></div></div>
-          <div class="stage-signals"><span id="lab-state" class="status-pill">Партия не создана</span><span id="lab-audio-signal" class="muted">Проверьте звук</span><span class="table-note">Один город.<br>Разные намерения.</span></div>
-        </section>
-        <aside class="context-card surface"><span class="eyebrow">ЗА ИГРОВЫМ СТОЛОМ</span><h2 id="lab-help-title">Всё начинается с роли</h2><p id="lab-help" class="muted"></p><span class="context-flourish" aria-hidden="true">◇</span></aside>
-      </div>
-      <div class="game-toolbar surface">
-        <button id="lab-start" type="button">Создать тестовую партию</button><button id="lab-pause" type="button" class="secondary">Ⅱ Пауза</button><button id="lab-resume" type="button" class="secondary">▷ Продолжить</button><button id="lab-abort" type="button" class="danger">Прервать тест</button>
-        <span class="toolbar-divider"></span><button id="lab-sound-check" type="button" class="secondary">♫ Проверить звук</button><span id="lab-clock-controls" hidden><button id="lab-skip" type="button" class="quiet">Завершить таймер (тест)</button></span>
-      </div>
-      <div id="lab-audio-status" class="audio-status" role="status" aria-live="polite">Проверьте слышимость перед партией.</div>
-      <div id="lab-fault" class="fault" role="alert" hidden></div>
-      <div id="lab-connection" class="fault" role="alert" hidden>Связь с приложением потеряна. Управление недоступно до обновления состояния.</div>
-      <details class="test-banner"><summary><span class="gold">◇</span> Тестовый режим — роли открыты <span class="details-hint">Подробнее</span></summary><p>Один тестировщик управляет всеми участниками. Этот экран раскрывает роли и ночные решения и не подходит для игры с людьми. Игровой пульт отправляет смысловые команды; физические каналы и нормализатор проверяются отдельно в разделе «Пульты».</p></details>
-      <div id="lab-deal" class="deal-layout" hidden>
-        <section class="deal-main surface"><div class="deal-card-slot" id="lab-card"></div><div class="deal-instructions"><span class="eyebrow">ВАША ИСТОРИЯ В ЭТОМ ГОРОДЕ</span><h2 id="lab-deal-title">Познакомьтесь с ролью</h2><p id="lab-role-description" class="muted"></p><p id="lab-deal-help" role="status" aria-live="polite"></p>
-          <form id="lab-name-form"><label for="lab-name" id="lab-name-label">Имя игрока</label><input id="lab-name" type="text" maxlength="30" autocomplete="off" required placeholder="Как вас зовут?"><button type="submit">Записать имя</button></form>
-          <div class="deal-actions"><button id="deal-confirm" type="button">✓ Подтвердить ознакомление</button><button id="deal-reveal" type="button" class="secondary">↻ Открыть карточку снова</button></div>
-          <p class="hint">После подтверждения очередь перейдёт следующему игроку. Скрытая карточка не означает потерю роли или имени.</p></div></section>
-        <aside class="deal-queue"><h2>Очередь раздачи</h2><div id="lab-deal-players"></div></aside>
-      </div>
-      <section id="players-section"><div class="section-head"><h2>Игроки <span id="lab-player-count" class="muted"></span></h2><span class="hint">Выбор → подтверждение → решение</span></div><div id="lab-players" class="players-grid"></div></section>
-      <section id="lab-sim-panel" class="remote surface" hidden>
-        <div class="remote-heading"><div><span class="eyebrow">УПРАВЛЕНИЕ УЧАСТНИКОМ</span><h2>Пульт тестировщика</h2></div><label>Игрок<select id="lab-sim-device" aria-label="Управляемый игрок"></select></label></div>
-        <p id="remote-player" class="remote-player"></p>
-        <div class="remote-layout"><div class="number-panel"><h3 id="remote-target-title">Выберите игрока</h3><div id="lab-sim-buttons" class="number-grid"></div><p id="remote-choice" class="hint"></p></div><div class="action-panel"><h3>Ваше действие</h3><div class="remote-actions"><button id="remote-confirm" type="button">✓ Подтвердить</button><button id="remote-pass" type="button" class="secondary">− Пропустить</button><button id="remote-clear" type="button" class="secondary">↺ Сбросить выбор</button><button id="remote-ready" type="button">✓ Готов</button><button id="remote-finish" type="button">Закончить речь</button></div><p id="remote-help" class="hint"></p></div></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mafia Host — настройка</title>
+    <link rel="stylesheet" href="/ui/style.css" />
+    <script src="/ui/app.js" type="module"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="brand" href="#" aria-label="Mafia Host"
+        ><span class="brand-mark">M</span
+        ><span>MAFIA<small id="mode">ЛОКАЛЬНАЯ ИГРА</small></span></a
+      >
+      <nav class="tabs" aria-label="Разделы">
+        <button type="button" class="selected" data-tab="devices">Пульты</button
+        ><button type="button" data-tab="rules">Правила</button
+        ><button type="button" data-tab="lab" id="lab-tab" hidden>
+          Тестовая партия
+        </button>
+      </nav>
+      <button id="shutdown" type="button" class="quiet">
+        Выйти из приложения
+      </button>
+    </header>
+    <main>
+      <p id="stage" class="sr-only"></p>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <section id="devices" class="panel">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">01 / ВВОД</span>
+            <h2>Источники и калибровка</h2>
+          </div>
+          <span id="device-count" class="count"></span>
+        </div>
+        <p>
+          Каждое подключение показано отдельно. Калибровка сохраняет раскладку
+          для устройств той же модели; принадлежность игроку назначается при
+          раздаче в будущем этапе.
+        </p>
+        <div id="fault" class="fault" hidden></div>
+        <div id="device-list" class="device-list"></div>
+        <div class="card calibration">
+          <h3>Назначить кнопки</h3>
+          <div class="controls">
+            <label>Источник<select id="cal-device"></select></label
+            ><label
+              >Раскладка<select id="cal-mode">
+                <option value="four">4 кнопки</option>
+                <option value="numbers">Номерные кнопки + OK + Назад</option>
+              </select></label
+            ><label id="cal-count-wrap" hidden
+              >Кнопки мест 1…<select id="cal-count"></select></label
+            ><button id="cal-start" type="button">Начать</button
+            ><button id="cal-cancel" type="button" class="secondary">
+              Отменить
+            </button>
+          </div>
+          <p id="cal-progress" aria-live="polite">
+            Выберите источник и начните калибровку.
+          </p>
+        </div>
+        <div id="sim-panel" class="card sim-panel" hidden>
+          <h3>Диагностика физических каналов</h3>
+          <p>
+            Здесь B1…B17 — сырые каналы виртуального устройства, а не номера
+            игроков. Они проходят через калибровку и нормализатор. Для игровых
+            решений используйте понятный пульт на вкладке «Тестовая партия».
+          </p>
+          <label
+            >Пульт
+            <select id="sim-device"></select
+          ></label>
+          <div id="sim-buttons" class="sim-buttons"></div>
+          <p class="hint">
+            Для B1–B4: ←, →, Backspace, Enter, когда фокус в этом блоке.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Последние нажатия</h3>
+          <div id="edge-list" class="edge-list" aria-live="polite"></div>
+        </div>
       </section>
-      <section id="role-catalog" class="surface role-catalog" hidden><div class="section-head"><h2>Все роли <span class="muted">/ 8</span></h2><span class="hint">В составе отмечены роли текущей партии</span></div><div id="role-gallery"></div></section>
-      <details class="technical"><summary>Технические сведения</summary><pre id="lab-status"></pre></details>
-    </section>
-  </main>
-  <footer>MAFIA HOST <span>Локально. Без ведущего. По вашим правилам.</span></footer>
-</body>
+      <section id="rules" class="panel" hidden>
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">02 / ПРАВИЛА</span>
+            <h2>Конфигурация</h2>
+          </div>
+        </div>
+        <p>
+          Изменения проверяются сервером, сохраняются и экспортируются. В режиме
+          симуляции их можно проверить на отдельном тестовом стенде. Обычный
+          игровой интерфейс ещё не готов.
+        </p>
+        <div class="card toolbar">
+          <label>Пресет<select id="presets"></select></label
+          ><button id="load-preset" type="button">Загрузить</button
+          ><label
+            >Имя своего пресета<input
+              id="preset-name"
+              type="text"
+              maxlength="40"
+              placeholder="Например, семейная игра" /></label
+          ><button id="save-preset" type="button" class="secondary">
+            Сохранить пресет
+          </button>
+        </div>
+        <div id="rules-lock" class="test-banner" role="status" hidden>
+          Настройки текущей партии зафиксированы. Изменить их можно после
+          завершения или прерывания теста.
+        </div>
+        <nav
+          id="rule-links"
+          class="rule-links"
+          aria-label="Разделы настроек"
+        ></nav>
+        <div id="rules-summary" class="rules-summary surface"></div>
+        <div id="form-sections"></div>
+        <div class="card actions">
+          <button id="save-config" type="button">Сохранить настройки</button
+          ><button id="export-config" type="button" class="secondary">
+            Экспорт JSON</button
+          ><label class="file-label"
+            >Импорт JSON<input
+              id="import-config"
+              type="file"
+              accept="application/json,.json" /></label
+          ><button id="reset-config" type="button" class="secondary">
+            Сбросить к значениям по умолчанию
+          </button>
+        </div>
+        <div
+          id="config-status"
+          class="config-status"
+          role="status"
+          aria-live="polite"
+        ></div>
+      </section>
+      <section id="lab" class="panel" hidden>
+        <div class="game-heading">
+          <span class="eyebrow">ИГРОВОЙ СТОЛ</span
+          ><span id="lab-day" class="muted">Новая история</span>
+        </div>
+        <div class="stage-layout">
+          <section class="stage-card surface" aria-labelledby="lab-title">
+            <div class="stage-copy">
+              <span id="lab-eyebrow" class="eyebrow">ПОДГОТОВКА</span>
+              <h1 id="lab-title">Город ждёт</h1>
+              <p id="lab-actor" class="stage-actor"></p>
+              <p id="lab-instruction" class="muted"></p>
+            </div>
+            <div class="timer" role="timer" aria-label="Оставшееся время">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="timer-track" cx="60" cy="60" r="54" />
+                <circle
+                  id="timer-progress"
+                  cx="60"
+                  cy="60"
+                  r="54"
+                  pathLength="100"
+                />
+              </svg>
+              <div>
+                <strong id="lab-time">—</strong
+                ><span id="lab-time-label">Ожидание</span>
+              </div>
+            </div>
+            <div class="stage-signals">
+              <span id="lab-state" class="status-pill">Партия не создана</span
+              ><span id="lab-audio-signal" class="muted">Проверьте звук</span
+              ><span class="table-note"
+                >Один город.<br />Разные намерения.</span
+              >
+            </div>
+          </section>
+          <aside class="context-card surface">
+            <span class="eyebrow">ЗА ИГРОВЫМ СТОЛОМ</span>
+            <h2 id="lab-help-title">Всё начинается с роли</h2>
+            <p id="lab-help" class="muted"></p>
+            <span class="context-flourish" aria-hidden="true">◇</span>
+          </aside>
+        </div>
+        <div class="game-toolbar surface">
+          <button id="lab-start" type="button">Создать тестовую партию</button
+          ><button id="lab-pause" type="button" class="secondary">
+            Ⅱ Пауза</button
+          ><button id="lab-resume" type="button" class="secondary">
+            ▷ Продолжить</button
+          ><button id="lab-abort" type="button" class="danger">
+            Прервать тест
+          </button>
+          <span class="toolbar-divider"></span
+          ><button id="lab-sound-check" type="button" class="secondary">
+            ♫ Проверить звук</button
+          ><span id="lab-clock-controls" hidden
+            ><button id="lab-skip" type="button" class="quiet">
+              Завершить таймер (тест)
+            </button></span
+          >
+        </div>
+        <div
+          id="lab-audio-status"
+          class="audio-status"
+          role="status"
+          aria-live="polite"
+        >
+          Проверьте слышимость перед партией.
+        </div>
+        <div id="lab-fault" class="fault" role="alert" hidden></div>
+        <div id="lab-connection" class="fault" role="alert" hidden>
+          Связь с приложением потеряна. Управление недоступно до обновления
+          состояния.
+        </div>
+        <details class="test-banner">
+          <summary>
+            <span class="gold">◇</span> Тестовый режим — роли открыты
+            <span class="details-hint">Подробнее</span>
+          </summary>
+          <p>
+            Один тестировщик управляет всеми участниками. Этот экран раскрывает
+            роли и ночные решения и не подходит для игры с людьми. Игровой пульт
+            отправляет смысловые команды; физические каналы и нормализатор
+            проверяются отдельно в разделе «Пульты».
+          </p>
+        </details>
+        <div id="lab-deal" class="deal-layout" hidden>
+          <section class="deal-main surface">
+            <div class="deal-card-slot" id="lab-card"></div>
+            <div class="deal-instructions">
+              <span class="eyebrow">ВАША ИСТОРИЯ В ЭТОМ ГОРОДЕ</span>
+              <h2 id="lab-deal-title">Познакомьтесь с ролью</h2>
+              <p id="lab-role-description" class="muted"></p>
+              <p id="lab-deal-help" role="status" aria-live="polite"></p>
+              <form id="lab-name-form">
+                <label for="lab-name" id="lab-name-label">Имя игрока</label
+                ><input
+                  id="lab-name"
+                  type="text"
+                  maxlength="30"
+                  autocomplete="off"
+                  required
+                  placeholder="Как вас зовут?"
+                /><button type="submit">Записать имя</button>
+              </form>
+              <div class="deal-actions">
+                <button id="deal-confirm" type="button">
+                  ✓ Подтвердить ознакомление</button
+                ><button id="deal-reveal" type="button" class="secondary">
+                  ↻ Открыть карточку снова
+                </button>
+              </div>
+              <p class="hint">
+                После подтверждения очередь перейдёт следующему игроку. Скрытая
+                карточка не означает потерю роли или имени.
+              </p>
+            </div>
+          </section>
+          <aside class="deal-queue">
+            <h2>Очередь раздачи</h2>
+            <div id="lab-deal-players"></div>
+          </aside>
+        </div>
+        <section id="players-section">
+          <div class="section-head">
+            <h2>Игроки <span id="lab-player-count" class="muted"></span></h2>
+            <span class="hint">Выбор → подтверждение → решение</span>
+          </div>
+          <div id="lab-players" class="players-grid"></div>
+        </section>
+        <section id="lab-sim-panel" class="remote surface" hidden>
+          <div class="remote-heading">
+            <div>
+              <span class="eyebrow">УПРАВЛЕНИЕ УЧАСТНИКОМ</span>
+              <h2>Пульт тестировщика</h2>
+            </div>
+            <label
+              >Игрок<select
+                id="lab-sim-device"
+                aria-label="Управляемый игрок"
+              ></select
+            ></label>
+          </div>
+          <p id="remote-player" class="remote-player"></p>
+          <div class="remote-layout">
+            <div class="number-panel">
+              <h3 id="remote-target-title">Выберите игрока</h3>
+              <div id="lab-sim-buttons" class="number-grid"></div>
+              <p id="remote-choice" class="hint"></p>
+            </div>
+            <div class="action-panel">
+              <h3>Ваше действие</h3>
+              <div class="remote-actions">
+                <button id="remote-confirm" type="button">✓ Подтвердить</button
+                ><button id="remote-pass" type="button" class="secondary">
+                  − Пропустить</button
+                ><button id="remote-clear" type="button" class="secondary">
+                  ↺ Сбросить выбор</button
+                ><button id="remote-ready" type="button">✓ Готов</button
+                ><button id="remote-finish" type="button">
+                  Закончить речь
+                </button>
+              </div>
+              <p id="remote-help" class="hint"></p>
+            </div>
+          </div>
+        </section>
+        <section id="role-catalog" class="surface role-catalog" hidden>
+          <div class="section-head">
+            <h2>Все роли <span class="muted">/ 8</span></h2>
+            <span class="hint">В составе отмечены роли текущей партии</span>
+          </div>
+          <div id="role-gallery"></div>
+        </section>
+        <details class="technical">
+          <summary>Технические сведения</summary>
+          <pre id="lab-status"></pre>
+        </details>
+      </section>
+    </main>
+    <footer>
+      MAFIA HOST <span>Локально. Без ведущего. По вашим правилам.</span>
+    </footer>
+  </body>
 </html>

@@ -125,7 +125,10 @@ func projectPlayerDecision(s game.State, p *labPlayer) {
 			}
 		}
 	}
-	if current.Kind == "night_result" && slices.Contains(current.Actors, p.Seat) {
+	if p.Decision != nil {
+		p.Active = false
+	}
+	if current.Kind == "night_result" && p.Decision != nil {
 		p.Result = current.Result
 	}
 }

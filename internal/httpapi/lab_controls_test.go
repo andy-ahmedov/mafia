@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/andy-ahmedov/mafia/internal/config"
+	"github.com/andy-ahmedov/mafia/internal/game"
 	"github.com/andy-ahmedov/mafia/internal/input"
 	"github.com/andy-ahmedov/mafia/internal/input/simulated"
 	"github.com/andy-ahmedov/mafia/internal/storage"
@@ -104,5 +105,22 @@ func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
 				t.Fatal("paused view lost decision/time")
 			}
 		})
+	}
+}
+
+func TestCheckResultBelongsToCheckingPlayer(t *testing.T) {
+	s := game.State{PlanIndex: 1, Plan: []game.Window{
+		{ID: 1, Kind: "night_action", Role: "detective", Actors: []int{2}, Decisions: map[int]game.Decision{2: {Target: 3, Reason: "confirmed"}}},
+		{ID: 2, Kind: "night_result", Role: "detective", Result: "mafia"},
+	}}
+	checker := labPlayer{Seat: 2}
+	projectPlayerDecision(s, &checker)
+	if checker.Result != "mafia" || checker.Decision.Target != 3 {
+		t.Fatalf("missing result: %+v", checker)
+	}
+	other := labPlayer{Seat: 1}
+	projectPlayerDecision(s, &other)
+	if other.Result != "" {
+		t.Fatal("check result assigned to another player")
 	}
 }

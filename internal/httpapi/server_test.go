@@ -91,6 +91,14 @@ func TestLocalSessionAndSettingsAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
+	if initial.Lab != nil {
+		t.Fatal("test roles exposed in production")
+	}
+	resp = do("POST", "api/commands", map[string]any{"type": "testInput", "commandId": "production-test-input", "connectionId": "sim-01", "action": "pass", "context": "fake"}, cookie, session.TabToken, origin)
+	if resp.StatusCode != 400 {
+		t.Fatalf("semantic test input in production: %d", resp.StatusCode)
+	}
+	resp.Body.Close()
 	if len(initial.Fields) < 60 || initial.Stage == "" {
 		t.Fatal("setup view incomplete")
 	}

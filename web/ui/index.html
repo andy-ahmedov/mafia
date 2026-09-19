@@ -27,7 +27,7 @@
         <p id="cal-progress" aria-live="polite">Выберите источник и начните калибровку.</p>
       </div>
       <div id="sim-panel" class="card sim-panel" hidden>
-        <h3>Виртуальные пульты</h3><p>Симуляция включена явно. Выберите отдельный источник и нажимайте его физические каналы.</p>
+        <h3>Диагностика физических каналов</h3><p>Здесь B1…B17 — сырые каналы виртуального устройства, а не номера игроков. Они проходят через калибровку и нормализатор. Для игровых решений используйте понятный пульт на вкладке «Тестовая партия».</p>
         <label>Пульт <select id="sim-device"></select></label>
         <div id="sim-buttons" class="sim-buttons"></div>
         <p class="hint">Для B1–B4: ←, →, Backspace, Enter, когда фокус в этом блоке.</p>
@@ -38,6 +38,9 @@
       <div class="section-head"><div><span class="eyebrow">02 / ПРАВИЛА</span><h2>Конфигурация</h2></div></div>
       <p>Изменения проверяются сервером, сохраняются и экспортируются. В режиме симуляции их можно проверить на отдельном тестовом стенде. Обычный игровой интерфейс ещё не готов.</p>
       <div class="card toolbar"><label>Пресет<select id="presets"></select></label><button id="load-preset" type="button">Загрузить</button><label>Имя своего пресета<input id="preset-name" type="text" maxlength="40" placeholder="Например, семейная игра"></label><button id="save-preset" type="button" class="secondary">Сохранить пресет</button></div>
+      <div id="rules-lock" class="test-banner" role="status" hidden>Настройки текущей партии зафиксированы. Изменить их можно после завершения или прерывания теста.</div>
+      <nav id="rule-links" class="rule-links" aria-label="Разделы настроек"></nav>
+      <div id="rules-summary" class="rules-summary surface"></div>
       <div id="form-sections"></div>
       <div class="card actions"><button id="save-config" type="button">Сохранить настройки</button><button id="export-config" type="button" class="secondary">Экспорт JSON</button><label class="file-label">Импорт JSON<input id="import-config" type="file" accept="application/json,.json"></label><button id="reset-config" type="button" class="secondary">Сбросить к значениям по умолчанию</button></div>
       <div id="config-status" class="config-status" role="status" aria-live="polite"></div>

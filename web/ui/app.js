@@ -60,8 +60,10 @@ function bind(id, event, callback) { $(id).addEventListener(event, callback); }
 
 function renderFields(fields) {
   const container = $('#form-sections'); container.replaceChildren();
+  const links=$('#rule-links');links.replaceChildren();let sectionIndex=0;
   for (const section of [...new Set(fields.map(field => field.section))]) {
-    const card = document.createElement('section'); card.className = 'card';
+    const card = document.createElement('section'); card.className = 'card';card.id=`rule-section-${sectionIndex++}`;
+    const link=document.createElement('a');link.href='#'+card.id;link.textContent=section;links.append(link);
     const title = document.createElement('h3'); title.textContent = section; card.append(title);
     const grid = document.createElement('div'); grid.className = 'field-grid';
     for (const field of fields.filter(item => item.section === section)) {
@@ -106,6 +108,9 @@ function fillFields() {
   updateDependencies();
 }
 function updateDependencies(){
+  const total=Object.values(draft.roles).reduce((sum,n)=>sum+Number(n||0),0);
+  $('#rules-summary').textContent=`${draft.playerCount} игроков · Назначено ролей: ${total} · Начало: ${draft.start.firstPhase==='day'?'день':'ночь'} · Голосование: ${draft.voting.inputMode==='sequential'?'по очереди':'одновременно'} · Индивидуальные речи: ${draft.day.speechesEnabled?'включены':'выключены'}`;
+
   for(const field of document.querySelectorAll('.field[data-path]')){
     const path=field.dataset.path;let message='';
     const role=path.split('.')[0];if(['doctor','detective','kamikaze','maniac','don','immortal'].includes(role)&&draft.roles[role]===0)message='Сейчас не применяется: роль не включена.';
@@ -162,7 +167,10 @@ function receive(view) {
   if (!draft || (view.configRevision !== lastConfigRevision && !dirty)) {
     draft = structuredClone(view.config); renderFields(view.fields); renderPresets(view.presets); lastConfigRevision = view.configRevision;
   } else if (view.configRevision !== lastConfigRevision) { renderPresets(view.presets); lastConfigRevision = view.configRevision; }
-  renderDiagnostics(view.diagnostics);
+  if(receive.inputRevision!==view.diagnostics.revision){renderDiagnostics(view.diagnostics);receive.inputRevision=view.diagnostics.revision;}
+  const locked=!!view.lab?.active&&view.lab.phase!=='GAME_OVER';
+  $('#rules-lock').hidden=!locked;
+  for(const control of document.querySelectorAll('#form-sections input,#form-sections select,#save-config,#load-preset,#reset-config,#import-config,#cal-start'))control.disabled=locked;
   renderLab(view.lab);
 }
 async function saveConfig(value = draft) {
@@ -185,10 +193,16 @@ function downloadConfig() {
 }
 function initControls() {
   bind('#shutdown','click',async()=>{if(!confirm('Завершить Mafia Host?'))return;try{const response=await api('/api/shutdown',{method:'POST'});if(!response.ok)throw new Error('Не удалось завершить приложение.');notice('Приложение завершает работу.');}catch(error){notice(error.message);}});
-  document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
-    for (const tab of document.querySelectorAll('[data-tab]')) tab.classList.toggle('selected',tab === button);
+  document.querySelector('.tabs').setAttribute('role','tablist');
+  document.querySelectorAll('[data-tab]').forEach(button => {
+    button.setAttribute('role','tab');button.setAttribute('aria-controls',button.dataset.tab);button.id=button.id || `tab-${button.dataset.tab}`;
+    const panel=$('#'+button.dataset.tab);panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id);
+    button.setAttribute('aria-selected',String(button.classList.contains('selected')));button.tabIndex=button.classList.contains('selected')?0:-1;
+    button.addEventListener('keydown',event=>{const tabs=[...document.querySelectorAll('[data-tab]')].filter(t=>!t.hidden);const i=tabs.indexOf(button);const next={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[event.key];if(next!==undefined){event.preventDefault();tabs[next].focus();tabs[next].click();}});
+    button.addEventListener('click', () => {
+    for (const tab of document.querySelectorAll('[data-tab]')) {tab.classList.toggle('selected',tab === button);tab.setAttribute('aria-selected',String(tab===button));tab.tabIndex=tab===button?0:-1;}
     for (const panel of ['devices','rules','lab']) $('#'+panel).hidden = panel !== button.dataset.tab;
-  }));
+  });});
   for(let i=5;i<=15;i++)$('#cal-count').append(option(String(i),String(i)));$('#cal-count').value='15';
   bind('#cal-mode','change',()=>{$('#cal-count-wrap').hidden=$('#cal-mode').value!=='numbers';});
   bind('#cal-start','click',async () => { try { await command('startCalibration',{connectionId:$('#cal-device').value,mode:$('#cal-mode').value,count:Number($('#cal-count').value)});notice('Калибровка начата.'); } catch(e) { notice(e.message); } });

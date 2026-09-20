@@ -3,8 +3,10 @@ package match
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -217,5 +219,42 @@ func TestNewGameAfterAbortHasNewIdentityAndCleanState(t *testing.T) {
 	}
 	if _, err := m.Dispatch(ctx, game.Command{ID: "old-input", GameID: first, Kind: "name", Actor: 1, Name: "Старый"}, time.Now()); err == nil {
 		t.Fatal("old game command reached new game")
+	}
+}
+
+func TestInvariantFailureStopsWithoutCommitting(t *testing.T) {
+	ctx := context.Background()
+	store, err := storage.Open(filepath.Join(t.TempDir(), "invariant.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	m, err := New(ctx, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := m.Create(ctx, config.Default(), "create", bytes.NewReader(make([]byte, 4096)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := m.Snapshot()
+	// Simulate a violated in-memory invariant as well as corrupted disk recovery.
+	m.state.DealSeat = len(m.state.Players) + 1
+	_, err = m.Dispatch(ctx, game.Command{ID: "invalid", GameID: id, Kind: "name", Actor: m.state.DealSeat, Name: "Игрок"}, time.Unix(1_000_000, 0))
+	if !errors.Is(err, game.ErrInvariant) || m.Snapshot().Execution != "SAFETY_STOP" {
+		t.Fatalf("want invariant safety stop, got %v", err)
+	}
+	saved, err := store.LoadGame(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(saved, original) {
+		t.Fatal("invalid state replaced last good snapshot")
+	}
+	if _, found, err := store.Receipt(ctx, id, "invalid"); err != nil || found {
+		t.Fatalf("failed command acknowledged: %v %v", found, err)
+	}
+	if _, err := m.Dispatch(ctx, game.Command{ID: "resume", GameID: id, Kind: "resume"}, time.Now()); err == nil {
+		t.Fatal("safety stopped game resumed")
 	}
 }

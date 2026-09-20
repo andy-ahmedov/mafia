@@ -263,7 +263,7 @@ func (s State) Validate() error {
 	if s.Phase != "DEAL" && s.Phase != "READY" && s.Phase != "GAME_OVER" && s.Current() == nil {
 		return errors.New("active phase without window")
 	}
-	return nil
+	return s.validatePlans()
 }
 
 func cleanName(name string) (string, error) {

@@ -877,7 +877,9 @@ async function tap(
 async function start() {
   initControls();
   const bootstrap = location.hash.slice(1);
-  if (bootstrap) {
+  // The server issues 32 random bytes as lowercase hex; navigation anchors
+  // are not credentials and must reuse the existing tab session.
+  if (/^[0-9a-f]{64}$/.test(bootstrap)) {
     const response = await fetch("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -892,7 +894,15 @@ async function start() {
   if (!response.ok)
     throw new Error("Нет управляющей сессии. Запустите приложение снова.");
   receive(await response.json());
-  if (currentView.lab) $("#lab-tab").click();
+  const anchor = document.getElementById(location.hash.slice(1));
+  const panel = anchor?.closest(".panel");
+  const anchorTab = panel && document.querySelector(`[data-tab="${panel.id}"]`);
+  if (anchorTab && !anchorTab.hidden) {
+    anchorTab.click();
+    anchor.scrollIntoView();
+  } else if (currentView.lab) {
+    $("#lab-tab").click();
+  }
   streamEvents();
   setInterval(() => {
     if (eventStreamConnected && Date.now() - lastEventActivity > 3000)

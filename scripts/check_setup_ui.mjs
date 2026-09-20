@@ -22,6 +22,7 @@ const errors = [];
 const externalRequests = [];
 const httpFailures = [];
 let expectedValidationError = false;
+let sessionRequests = 0;
 
 async function view() {
   return page.evaluate(async () => {
@@ -204,12 +205,64 @@ try {
     if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) httpFailures.push({ url: response.url(), status: response.status() });
   });
   page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/session") sessionRequests++;
     if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(url).origin) externalRequests.push(request.url());
   });
   page.on("dialog", (dialog) => dialog.accept());
 
   await page.goto(url);
   await page.locator("#lab-start").waitFor({ state: "visible" });
+  assert.equal(sessionRequests, 1, "initial bootstrap exchanged once");
+  assert.equal(new URL(page.url()).hash, "", "bootstrap removed from address");
+  const originalTabToken = await page.evaluate(() => sessionStorage.getItem("mafia-tab-token"));
+  const initialConfig = (await view()).config;
+  const fieldCount = (await view()).fields.length;
+  for (const [panel, link, hash] of [
+    ["rules", '#rule-links a[href="#rule-section-0"]', "#rule-section-0"],
+    ["devices", 'a[href="#calibration"]', "#calibration"],
+  ]) {
+    await tab(panel);
+    await page.locator(link).click();
+    assert.equal(new URL(page.url()).hash, hash);
+    await page.reload();
+    await until(async () => (await page.locator("#form-sections .field[data-path]").count()) === fieldCount, `fields restored after ${hash} reload`);
+    assert.equal(sessionRequests, 1, "navigation anchors must not be exchanged as credentials");
+    assert.equal(new URL(page.url()).hash, hash, "navigation anchor preserved");
+    assert.equal(await page.locator(`[data-tab="${panel}"]`).getAttribute("aria-selected"), "true", "anchor panel restored");
+    assert(await page.locator(hash).isVisible(), "anchor target visible");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("mafia-tab-token")), originalTabToken, "owner session preserved");
+    assert.deepEqual((await view()).config, initialConfig, "reload preserves saved rules");
+    await screenshot(`reload-${panel}`, { resetScroll: false });
+  }
+  await page.evaluate(() => history.replaceState(null, "", location.pathname));
+  await page.reload();
+  await page.locator("#lab-start").waitFor({ state: "visible" });
+  assert.equal(sessionRequests, 1, "clean URL reload reuses session");
+
+  // Anchors select content, never grant a session to another browser context.
+  const guest = await browser.newContext();
+  try {
+    const guestPage = await guest.newPage();
+    guestPage.setDefaultTimeout(12000);
+    let guestSessionRequests = 0;
+    guestPage.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/session") guestSessionRequests++;
+    });
+    await guestPage.goto(new URL("/#rule-section-0", url).href);
+    await guestPage.locator("#notice").filter({ hasText: "Нет управляющей сессии" }).waitFor();
+    assert.equal(guestSessionRequests, 0, "guest anchor is not a bootstrap token");
+    assert.equal(await guestPage.locator("#form-sections .field[data-path]").count(), 0);
+    // A token-shaped invalid credential still reaches the server and fails.
+    const invalid = new URL(url);
+    invalid.hash = (invalid.hash[1] === "0" ? "1" : "0") + invalid.hash.slice(2);
+    await guestPage.goto(invalid.href);
+    await guestPage.reload(); // A fragment-only navigation does not restart the app.
+    await guestPage.locator("#notice").filter({ hasText: "invalid bootstrap token" }).waitFor();
+    assert.equal(guestSessionRequests, 1);
+  } finally {
+    await guest.close();
+    await page.bringToFront();
+  }
   await tab("devices");
   await page.locator('[data-tab="devices"]').focus();
   await page.keyboard.press("ArrowRight");
@@ -382,7 +435,7 @@ try {
   assert.deepEqual(externalRequests, [], "runtime contacted external resources");
   assert.deepEqual(errors, [], "browser errors");
   assert.deepEqual(httpFailures.map((failure) => failure.status), [422], "only intentional validation request should fail");
-  console.log(`PASS: 15 independent simulated devices, grid/list views, raw input, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
+  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
 } catch (error) {
   if (page) await page.screenshot({ path: path.join(out, "failure.png"), fullPage: true }).catch(() => {});
   console.error("Browser diagnostics:", JSON.stringify({ errors, httpFailures, externalRequests }, null, 2));

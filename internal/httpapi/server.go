@@ -99,12 +99,22 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("GET /", s.index)
 	mux.HandleFunc("GET /ui/app.js", s.asset)
 	mux.HandleFunc("GET /ui/style.css", s.asset)
+	mux.HandleFunc("GET /ui/setup.css", s.asset)
+	mux.HandleFunc("GET /ui/rules.css", s.asset)
 	mux.HandleFunc("GET /ui/audio.mjs", s.asset)
 	mux.HandleFunc("GET /ui/game-ui.mjs", s.asset)
 	mux.HandleFunc("GET /ui/roles.mjs", s.asset)
 	mux.HandleFunc("GET /ui/assets/{name}", func(w http.ResponseWriter, r *http.Request) {
 		switch r.PathValue("name") {
-		case "roles.png", "pt-serif.ttf", "pt-sans.ttf", "pt-sans-bold.ttf":
+		case "roles.png", "pt-serif.ttf", "pt-sans.ttf", "pt-sans-bold.ttf", "setup-scene.webp", "setup-icons.svg":
+			s.asset(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	mux.HandleFunc("GET /ui/assets/rules-icons/{name}", func(w http.ResponseWriter, r *http.Request) {
+		switch r.PathValue("name") {
+		case "book.svg", "save.svg", "folder.svg", "file.svg", "upload.svg", "reset.svg", "shield.svg", "settings.svg", "players.svg", "microphone.svg", "clock.svg", "roles.svg", "list.svg":
 			s.asset(w, r)
 		default:
 			http.NotFound(w, r)
@@ -173,6 +183,8 @@ func (s *Server) serveAsset(w http.ResponseWriter, path string) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	} else if strings.HasSuffix(path, ".css") {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	} else if strings.HasSuffix(path, ".svg") {
+		w.Header().Set("Content-Type", "image/svg+xml")
 	}
 	w.Write(data)
 }

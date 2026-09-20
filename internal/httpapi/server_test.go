@@ -59,6 +59,21 @@ func TestLocalSessionAndSettingsAPI(t *testing.T) {
 		}
 		return resp
 	}
+	// Preparation assets must be served as their actual types: the browser
+	// rejects the index-page fallback for stylesheets and SVG icons.
+	for _, asset := range []struct{ path, contentType string }{
+		{"ui/setup.css", "text/css"},
+		{"ui/rules.css", "text/css"},
+		{"ui/assets/setup-icons.svg", "image/svg+xml"},
+		{"ui/assets/rules-icons/book.svg", "image/svg+xml"},
+		{"ui/assets/setup-scene.webp", "image/webp"},
+	} {
+		resp := do("GET", asset.path, nil, nil, "", "")
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), asset.contentType) {
+			t.Errorf("asset %s: status=%d content-type=%q", asset.path, resp.StatusCode, resp.Header.Get("Content-Type"))
+		}
+	}
 	boot := strings.Split(s.BrowserURL(), "#")[1]
 	resp := do("POST", "api/session", map[string]string{"token": boot}, nil, "", "http://attacker.invalid")
 	if resp.StatusCode != 403 {

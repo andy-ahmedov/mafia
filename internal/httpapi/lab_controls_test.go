@@ -8,6 +8,7 @@ import (
 	"github.com/andy-ahmedov/mafia/internal/input"
 	"github.com/andy-ahmedov/mafia/internal/input/simulated"
 	"github.com/andy-ahmedov/mafia/internal/storage"
+	"maps"
 	"path/filepath"
 	"testing"
 )
@@ -102,9 +103,23 @@ func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
 			if err = l.semanticInput(ctx, req); err != nil {
 				t.Fatal(err)
 			}
-			rev := l.state().Revision
-			if err = l.semanticInput(ctx, req); err != nil || l.state().Revision != rev {
-				t.Fatal("duplicate applied twice")
+			before := l.state()
+			receipt, found, err := store.Receipt(ctx, before.GameID, req.CommandID)
+			if err != nil || !found {
+				t.Fatalf("missing original command receipt: found=%v err=%v", found, err)
+			}
+			if err = l.semanticInput(ctx, req); err != nil {
+				t.Fatalf("duplicate command rejected: %v", err)
+			}
+			after := l.state()
+			replayedReceipt, found, err := store.Receipt(ctx, before.GameID, req.CommandID)
+			if err != nil || !found || replayedReceipt != receipt {
+				t.Fatalf("duplicate changed command receipt: before=%+v after=%+v found=%v err=%v", receipt, replayedReceipt, found, err)
+			}
+			// A background checkpoint may advance the global revision without
+			// changing the vote. Compare the command's receipt and effects instead.
+			if after.Current() == nil || after.Current().ID != before.Current().ID || !maps.Equal(after.Current().Decisions, before.Current().Decisions) {
+				t.Fatal("duplicate changed vote window or decisions")
 			}
 			if err = l.command(ctx, "pause-vote", "pause", ""); err != nil {
 				t.Fatal(err)

@@ -1,0 +1,408 @@
+// Optional real-server browser acceptance for setup pages.
+// MAFIA_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs MAFIA_CHROME=/path/to/chrome node scripts/check_setup_ui.mjs
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const { chromium } = await import(
+  process.env.MAFIA_PLAYWRIGHT_MODULE || "playwright"
+);
+const work = await mkdtemp(path.join(tmpdir(), "mafia-setup-ui-"));
+const out = process.env.MAFIA_UI_OUTPUT || "dist/setup-ui-review";
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const urlFile = path.join(work, "url");
+let fixture;
+let fixtureLog = "";
+let browser;
+let page;
+let url;
+const errors = [];
+const externalRequests = [];
+const httpFailures = [];
+let expectedValidationError = false;
+
+async function view() {
+  return page.evaluate(async () => {
+    const response = await fetch("/api/view", {
+      headers: { "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") },
+    });
+    if (!response.ok) throw new Error(await response.text());
+    return response.json();
+  });
+}
+
+async function until(check, label) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (await check()) return;
+    await wait(100);
+  }
+  throw new Error(
+    `Timeout: ${label}; notice=${await page.locator("#notice").innerText()}; ` +
+      `config=${await page.locator("#config-status").textContent()}; fixture=${fixtureLog}`,
+  );
+}
+
+async function tab(name) {
+  const button = page.locator(`[data-tab="${name}"]`);
+  await button.click();
+  assert.equal(await button.getAttribute("aria-selected"), "true");
+  assert(await page.locator(`#${name}`).isVisible());
+  // Let the navigation border transition finish before visual capture.
+  await wait(200);
+}
+
+function field(name) {
+  return page.locator(`#form-sections .field[data-path="${name}"]`);
+}
+
+function control(name) {
+  return field(name).locator("input, select").first();
+}
+
+async function changeNumber(name, value) {
+  const input = control(name);
+  await input.fill(String(value));
+  await input.press("Tab");
+}
+
+async function tap(channel) {
+  await page.locator("#sim-buttons").getByRole("button", { name: channel, exact: true }).click();
+  await until(async () => (await view()).diagnostics.devices.every((device) => !device.lastRaw.length), "raw buttons released");
+  // The normalizer requires a neutral interval before the next physical press.
+  await wait(150);
+}
+
+async function screenshot(name, { resetScroll = true } = {}) {
+  if (resetScroll) await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: path.join(out, `${name}.png`) });
+  await page.screenshot({ path: path.join(out, `${name}-full.png`), fullPage: true });
+  await noHorizontalOverflow(name);
+}
+
+async function noHorizontalOverflow(name) {
+  const dimensions = await page.evaluate(() => ({
+    viewport: innerWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  assert(dimensions.document <= dimensions.viewport, `horizontal overflow ${name}: ${JSON.stringify(dimensions)}`);
+}
+
+async function backdrop() {
+  return page.evaluate(() => {
+    const paintProperties = [
+      "background-image", "background-color", "background-position",
+      "background-size", "background-repeat", "background-attachment",
+      "background-origin", "background-clip", "background-blend-mode",
+      "opacity", "filter", "backdrop-filter", "mix-blend-mode",
+    ];
+    const placementProperties = [
+      "position", "top", "right", "bottom", "left", "width", "height",
+      "transform", "transform-origin", "z-index",
+    ];
+    return Object.fromEntries(["body", "::before", "::after"].map((layer) => {
+      const style = getComputedStyle(document.body, layer === "body" ? null : layer);
+      const visible = style.display !== "none" && style.visibility === "visible" &&
+        Number(style.opacity) > 0 && (layer === "body" || !["none", "normal"].includes(style.content));
+      return [layer, {
+        visible,
+        paint: Object.fromEntries(paintProperties.map((property) => [property, style.getPropertyValue(property)])),
+        // The body follows content height; generated scene layers must keep their
+        // viewport geometry across pages with very different amounts of content.
+        ...(layer === "body" ? {} : {
+          placement: Object.fromEntries(placementProperties.map((property) => [property, style.getPropertyValue(property)])),
+        }),
+        viewportAnchored: style.position === "fixed" || style.backgroundAttachment.includes("fixed"),
+      }];
+    }));
+  });
+}
+
+async function controlPaint(selector) {
+  return page.locator(selector).evaluate((element) => {
+    const style = getComputedStyle(element);
+    return Object.fromEntries([
+      "background-image", "background-color", "color",
+      "border-top-color", "border-right-color", "border-bottom-color",
+      "border-left-color", "box-shadow",
+    ].map((property) => [property, style.getPropertyValue(property)]));
+  });
+}
+
+async function checkBackdrop(expected, name, { scrolledScreenshot = false } = {}) {
+  const current = await backdrop();
+  assert.deepEqual(current, expected, `shared backdrop: ${name}`);
+  const imageLayers = Object.values(current).filter((layer) => layer.visible && layer.paint["background-image"].includes("url("));
+  assert(imageLayers.length > 0, `visible background artwork: ${name}`);
+  assert(imageLayers.every((layer) => layer.viewportAnchored), `background artwork stays anchored while scrolling: ${name}`);
+  const distance = await page.evaluate(() => {
+    const distance = Math.min(innerHeight, document.documentElement.scrollHeight - innerHeight);
+    window.scrollTo({ top: distance, behavior: "instant" });
+    return distance;
+  });
+  if (distance > 0) {
+    await page.waitForFunction(() => scrollY > 0);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await backdrop(), expected, `scroll preserves backdrop: ${name}`);
+    if (scrolledScreenshot) await screenshot(`${name}-scrolled`, { resetScroll: false });
+  }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+}
+
+async function loadPreset(name) {
+  await page.locator("#presets").selectOption(name);
+  const previousRevision = (await view()).configRevision;
+  await page.locator("#load-preset").click();
+  await until(async () => (await view()).configRevision > previousRevision, `preset loaded: ${name}`);
+  await until(async () => Number(await control("playerCount").inputValue()) === (await view()).config.playerCount, "preset rendered");
+}
+
+async function save() {
+  const previousRevision = (await view()).configRevision;
+  await page.locator("#save-config").click();
+  await until(async () => (await view()).configRevision > previousRevision, "configuration saved");
+  await until(async () => (await page.locator("#config-status").innerText()).includes("Настройки сохранены"), "save confirmation");
+}
+
+try {
+  await mkdir(out, { recursive: true });
+  fixture = spawn("go", ["test", "./internal/httpapi", "-run", "^TestBrowserHarness$", "-count=1", "-v"], {
+    env: { ...process.env, MAFIA_BROWSER_URL_FILE: urlFile },
+    stdio: ["ignore", "pipe", "pipe"],
+    detached: process.platform !== "win32",
+  });
+  fixture.stdout.on("data", (data) => (fixtureLog += data));
+  fixture.stderr.on("data", (data) => (fixtureLog += data));
+  fixture.on("error", (error) => (fixtureLog += error.message));
+  for (let attempt = 0; attempt < 300; attempt++) {
+    try {
+      url = (await readFile(urlFile, "utf8")).trim();
+      break;
+    } catch {
+      if (fixture.exitCode !== null) break;
+      await wait(100);
+    }
+  }
+  assert(url, fixtureLog || "Browser fixture did not start");
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.MAFIA_CHROME ? { executablePath: process.env.MAFIA_CHROME } : {}),
+    args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
+  });
+  page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.setDefaultTimeout(12000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    if (message.location().url.endsWith("/favicon.ico")) return;
+    if (expectedValidationError && message.text().includes("status of 422")) return;
+    errors.push(message.text());
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 400 && !response.url().endsWith("/favicon.ico")) httpFailures.push({ url: response.url(), status: response.status() });
+  });
+  page.on("request", (request) => {
+    if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(url).origin) externalRequests.push(request.url());
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+
+  await page.goto(url);
+  await page.locator("#lab-start").waitFor({ state: "visible" });
+  await tab("devices");
+  await page.locator('[data-tab="devices"]').focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator('[data-tab="rules"]').getAttribute("aria-selected"), "true");
+  await page.keyboard.press("Home");
+  assert.equal(await page.locator('[data-tab="devices"]').getAttribute("aria-selected"), "true");
+
+  let state = await view();
+  assert.equal(state.mode, "simulated");
+  assert.equal(state.diagnostics.devices.length, 15);
+  assert.equal(new Set(state.diagnostics.devices.map((device) => device.connectionId)).size, 15);
+  assert.equal(await page.locator("#device-list > *").count(), 15);
+  assert.match(await page.locator("#device-count").innerText(), /15/);
+  assert(await page.locator("#sim-panel").isVisible());
+  assert.equal(await page.locator("#sim-device option").count(), 15);
+  await page.locator("#sim-device").selectOption("15");
+  await tap("B2");
+  await until(async () => (await view()).diagnostics.edges.some((edge) => edge.connectionId === "sim-15" && edge.channel === "B2" && edge.action === "NEXT"), "independent last device input");
+  await until(async () => (await page.locator("#edge-list").innerText()).includes("sim-15"), "raw input shown");
+
+  await page.locator("#cal-device").selectOption("sim-01");
+  await page.locator("#cal-mode").selectOption("four");
+  await page.locator("#cal-start").click();
+  await until(async () => (await view()).diagnostics.calibration?.total === 4, "calibration started");
+  await page.locator("#cal-cancel").click();
+  await until(async () => !(await view()).diagnostics.calibration, "calibration cancelled");
+  await page.locator("#cal-start").click();
+  await until(async () => (await view()).diagnostics.calibration?.done === 0, "calibration restarted");
+  await page.locator("#sim-device").selectOption("1");
+  await wait(150);
+  for (const [index, channel] of ["B1", "B2", "B3", "B4"].entries()) {
+    await tap(channel);
+    await until(async () => {
+      const calibration = (await view()).diagnostics.calibration;
+      return index === 3 ? !calibration : calibration?.done === index + 1;
+    }, `calibration accepted ${channel}`);
+  }
+  await tap("B4");
+  await until(async () => (await view()).diagnostics.edges.some((edge) => edge.connectionId === "sim-01" && edge.channel === "B4" && edge.action === "CONFIRM"), "calibrated confirm input");
+
+  await tab("rules");
+  state = await view();
+  const renderedPaths = await page.locator("#form-sections .field[data-path]").evaluateAll((nodes) => nodes.map((node) => node.dataset.path));
+  assert.deepEqual(renderedPaths.sort(), state.fields.map((item) => item.path).sort(), "all server settings remain editable");
+  assert.equal(await page.locator("#rule-links a").count(), 5);
+  for (const item of state.fields) {
+    assert(await field(item.path).isVisible(), `field visible: ${item.path}`);
+    assert((await field(item.path).innerText()).includes(item.label), `field label: ${item.path}`);
+  }
+  await loadPreset("Домашняя, 5");
+  await changeNumber("maxDays", 23);
+  await control("day.speechesEnabled").check();
+  await control("start.firstPhase").selectOption("night");
+  await changeNumber("doctor.selfHealLimit", "");
+  await changeNumber("timers.daySpeechSec", 42);
+  const order = field("night.roleOrder").locator("select");
+  await order.nth(0).selectOption("doctor");
+  await order.nth(1).selectOption("mafia");
+  await save();
+  let saved = (await view()).config;
+  assert.equal(saved.maxDays, 23);
+  assert.equal(saved.day.speechesEnabled, true);
+  assert.equal(saved.start.firstPhase, "night");
+  assert.equal(saved.doctor.selfHealLimit, null);
+  assert.equal(saved.timers.daySpeechSec, 42);
+  assert.deepEqual(saved.night.roleOrder.slice(0, 2), ["doctor", "mafia"]);
+  await page.reload();
+  await page.locator("#lab-start").waitFor({ state: "visible" });
+  await tab("rules");
+  assert.equal(await control("maxDays").inputValue(), "23");
+  assert(await control("day.speechesEnabled").isChecked());
+  assert.equal(await control("start.firstPhase").inputValue(), "night");
+  assert.equal(await control("doctor.selfHealLimit").inputValue(), "");
+  assert.equal(await control("timers.daySpeechSec").inputValue(), "42");
+  assert.deepEqual(await order.evaluateAll((nodes) => nodes.map((node) => node.value)), saved.night.roleOrder);
+
+  await changeNumber("roles.civilian", saved.roles.civilian + 1);
+  expectedValidationError = true;
+  const rejected = page.waitForResponse((response) => response.url().endsWith("/api/commands") && response.status() === 422);
+  await page.locator("#save-config").click();
+  const issue = await (await rejected).json();
+  assert(issue.issues.some((item) => item.path === "roles"));
+  await until(async () => (await page.locator("#config-status").innerText()).includes("сумма ролей"), "invalid role sum explained");
+  await wait(100);
+  expectedValidationError = false;
+  assert.deepEqual((await view()).config, saved, "invalid draft must not replace saved settings");
+  await changeNumber("roles.civilian", saved.roles.civilian);
+  await save();
+
+  const presetName = "Проверка интерфейса";
+  await page.locator("#preset-name").fill(presetName);
+  await page.locator("#save-preset").click();
+  await until(async () => !!(await view()).presets[presetName], "custom preset saved");
+  await until(async () => (await page.locator("#presets option").allTextContents()).includes(presetName), "custom preset listed");
+  await loadPreset("Домашняя, 7");
+  assert.equal((await view()).config.playerCount, 7);
+  await loadPreset(presetName);
+  assert.deepEqual((await view()).config, saved);
+
+  const downloading = page.waitForEvent("download");
+  await page.locator("#export-config").click();
+  const download = await downloading;
+  assert.equal(download.suggestedFilename(), "mafia-host-config.json");
+  const exportPath = path.join(work, "export.json");
+  await download.saveAs(exportPath);
+  assert.deepEqual(JSON.parse(await readFile(exportPath, "utf8")), saved, "export contains current rules only");
+  const imported = structuredClone(saved);
+  imported.maxDays = 24;
+  const importPath = path.join(work, "import.json");
+  await writeFile(importPath, JSON.stringify(imported));
+  await page.locator("#import-config").setInputFiles(importPath);
+  await until(async () => (await view()).config.maxDays === 24, "JSON file imported");
+  assert.equal(await control("maxDays").inputValue(), "24");
+  assert.deepEqual((await view()).config, imported);
+
+  for (const [width, height] of [[1440, 1000], [1672, 941], [1920, 1080], [1366, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await tab("devices");
+    const deviceCards = page.locator("#device-list > *");
+    const sourceText = await deviceCards.allTextContents();
+    await page.locator("#device-layout").selectOption("list");
+    assert.equal(await deviceCards.count(), 15, "list view retains every source");
+    assert.deepEqual(await deviceCards.allTextContents(), sourceText, "list view retains device information");
+    await noHorizontalOverflow(`devices-list-${width}x${height}`);
+    if (width === 1440 || width === 390) await screenshot(`devices-list-${width}x${height}`);
+    await page.locator("#device-layout").selectOption("grid");
+    assert.equal(await deviceCards.count(), 15, "grid view retains every source");
+    assert.deepEqual(await deviceCards.allTextContents(), sourceText, "grid view retains device information");
+    await page.mouse.move(0, 0);
+    await wait(200);
+    await screenshot(`devices-${width}x${height}`);
+    const background = await backdrop();
+    const primaryPaint = await controlPaint("#cal-start");
+    const selectPaint = await controlPaint("#cal-device");
+    const scrolledScreenshot = width === 1440 || width === 390;
+    await checkBackdrop(background, `devices-${width}x${height}`, { scrolledScreenshot });
+    await tab("rules");
+    await screenshot(`rules-${width}x${height}`);
+    assert.deepEqual(await controlPaint("#save-config"), primaryPaint, `shared primary button palette: rules ${width}x${height}`);
+    assert.deepEqual(await controlPaint("#presets"), selectPaint, `shared select palette: rules ${width}x${height}`);
+    await checkBackdrop(background, `rules-${width}x${height}`, { scrolledScreenshot });
+    await tab("lab");
+    await screenshot(`lab-${width}x${height}`);
+    assert.deepEqual(await controlPaint("#lab-start"), primaryPaint, `shared primary button palette: lab ${width}x${height}`);
+    assert.deepEqual(await controlPaint("#lab-sim-device"), selectPaint, `shared select palette: lab ${width}x${height}`);
+    await checkBackdrop(background, `lab-${width}x${height}`, { scrolledScreenshot });
+    await tab("devices");
+    assert.deepEqual(await backdrop(), background, `returning to devices preserves backdrop: ${width}x${height}`);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await tab("lab");
+  await page.locator("#lab-start").click();
+  await until(async () => (await view()).lab.active, "test game created");
+  await tab("rules");
+  await page.locator("#rules-lock").waitFor({ state: "visible" });
+  for (const selector of ["#save-config", "#load-preset", "#reset-config", "#import-config"]) {
+    assert(await page.locator(selector).isDisabled(), `active game locks ${selector}`);
+  }
+  assert(await page.locator("#form-sections input, #form-sections select").evaluateAll((nodes) => nodes.every((node) => node.disabled)), "active game locks every rule control");
+  await screenshot("rules-locked");
+  await tab("devices");
+  assert(await page.locator("#cal-start").isDisabled(), "active game locks calibration");
+  await tab("lab");
+  await page.locator("#lab-abort").click();
+  await until(async () => (await view()).lab.phase === "GAME_OVER", "test game aborted");
+  await tab("rules");
+  await until(async () => !(await page.locator("#save-config").isDisabled()), "settings unlocked after game");
+
+  assert.deepEqual(externalRequests, [], "runtime contacted external resources");
+  assert.deepEqual(errors, [], "browser errors");
+  assert.deepEqual(httpFailures.map((failure) => failure.status), [422], "only intentional validation request should fail");
+  console.log(`PASS: 15 independent simulated devices, grid/list views, raw input, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
+} catch (error) {
+  if (page) await page.screenshot({ path: path.join(out, "failure.png"), fullPage: true }).catch(() => {});
+  console.error("Browser diagnostics:", JSON.stringify({ errors, httpFailures, externalRequests }, null, 2));
+  throw error;
+} finally {
+  if (page) {
+    await page.evaluate(() => fetch("/api/shutdown", {
+      method: "POST",
+      headers: { "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") },
+    })).catch(() => {});
+  }
+  if (browser) await browser.close().catch(() => {});
+  if (fixture?.pid) {
+    await wait(300);
+    try {
+      if (process.platform === "win32") fixture.kill("SIGTERM");
+      else process.kill(-fixture.pid, "SIGTERM");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
+  await rm(work, { recursive: true, force: true });
+}

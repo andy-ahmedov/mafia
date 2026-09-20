@@ -5,21 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mafia Host — настройка</title>
     <link rel="stylesheet" href="/ui/style.css" />
+    <link rel="stylesheet" href="/ui/setup.css" />
+    <link rel="stylesheet" href="/ui/rules.css" />
     <script src="/ui/app.js" type="module"></script>
   </head>
-  <body>
+  <body data-page="devices">
     <header class="masthead">
       <a class="brand" href="#" aria-label="Mafia Host"
         ><span class="brand-mark">M</span
         ><span>MAFIA<small id="mode">ЛОКАЛЬНАЯ ИГРА</small></span></a
       >
       <nav class="tabs" aria-label="Разделы">
-        <button type="button" class="selected" data-tab="devices">Пульты</button
-        ><button type="button" data-tab="rules">Правила</button
+        <button type="button" class="selected" data-tab="devices"><svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#gamepad" /></svg>Пульты</button
+        ><button type="button" data-tab="rules"><svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#book" /></svg>Правила</button
         ><button type="button" data-tab="lab" id="lab-tab" hidden>
-          Тестовая партия
+          <svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#people" /></svg>Тестовая партия
         </button>
       </nav>
+      <span class="masthead-motto">Играем, чтобы было что вспомнить</span>
       <button id="shutdown" type="button" class="quiet">
         Выйти из приложения
       </button>
@@ -28,22 +31,41 @@
       <p id="stage" class="sr-only"></p>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
       <section id="devices" class="panel">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">01 / ВВОД</span>
-            <h2>Источники и калибровка</h2>
+        <div class="devices-hero">
+          <div class="setup-intro">
+            <span class="eyebrow">01 / ПУЛЬТЫ</span>
+            <h1>Источники и калибровка</h1>
+            <p>У каждого игрока — свой пульт.<br />Подключите устройства, назначьте кнопки и проверьте отклик.</p>
           </div>
-          <span id="device-count" class="count"></span>
+          <div class="device-overview" aria-label="Состояние источников ввода">
+            <div class="overview-item">
+              <svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#signal" /></svg>
+              <div><span>Источников</span><strong id="device-total">—</strong><small id="device-supported">Ожидание подключения</small></div>
+            </div>
+            <div class="overview-item">
+              <svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#layers" /></svg>
+              <div><span>Профили устройств</span><strong id="device-profile">—</strong><a href="#calibration">Настроить <span aria-hidden="true">↗</span></a></div>
+            </div>
+            <div class="overview-item">
+              <svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#target" /></svg>
+              <div><span>Калибровка</span><strong id="device-calibration">—</strong><small id="device-calibration-detail">Ожидание состояния</small></div>
+            </div>
+          </div>
         </div>
-        <p>
-          Каждое подключение показано отдельно. Калибровка сохраняет раскладку
-          для устройств той же модели; принадлежность игроку назначается при
-          раздаче в будущем этапе.
-        </p>
-        <div id="fault" class="fault" hidden></div>
+        <div id="fault" class="fault" role="alert" hidden></div>
+        <div class="devices-list-heading">
+          <h2><svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#gamepad" /></svg><span id="device-list-title">Подключённые пульты</span> <span id="device-count" class="count"></span></h2>
+          <div class="devices-list-tools"><span id="device-health" class="connection-status"></span><label class="device-view-label"><span class="sr-only">Вид списка пультов</span><select id="device-layout"><option value="grid">▦ Сетка</option><option value="list">☷ Список</option></select></label></div>
+        </div>
         <div id="device-list" class="device-list"></div>
-        <div class="card calibration">
-          <h3>Назначить кнопки</h3>
+        <div id="device-empty" class="device-empty" hidden>
+          <svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#gamepad" /></svg>
+          <h3>Здесь появятся ваши пульты</h3>
+          <p>Подключите USB HID-пульт к компьютеру. Каждый найденный источник отобразится отдельно.</p>
+        </div>
+        <div class="device-workbench">
+        <div id="calibration" class="card calibration">
+          <h3><svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#settings" /></svg>Назначить кнопки</h3>
           <div class="controls">
             <label>Источник<select id="cal-device"></select></label
             ><label
@@ -53,91 +75,84 @@
               </select></label
             ><label id="cal-count-wrap" hidden
               >Кнопки мест 1…<select id="cal-count"></select></label
-            ><button id="cal-start" type="button">Начать</button
+            ><button id="cal-start" type="button"><span aria-hidden="true">▶</span> Начать калибровку</button
             ><button id="cal-cancel" type="button" class="secondary">
-              Отменить
+              <span aria-hidden="true">↺</span> Отменить
             </button>
           </div>
           <p id="cal-progress" aria-live="polite">
             Выберите источник и начните калибровку.
           </p>
+          <div id="cal-steps" class="cal-steps" aria-label="Этапы калибровки" hidden></div>
+        </div>
+        <div class="card device-journal">
+          <div class="journal-heading"><h3><svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#pulse" /></svg>Последние нажатия</h3><span class="journal-live">В реальном времени</span></div>
+          <div id="edge-list" class="edge-list" role="log" aria-live="polite" aria-label="Журнал нажатий"></div>
+        </div>
         </div>
         <div id="sim-panel" class="card sim-panel" hidden>
-          <h3>Диагностика физических каналов</h3>
-          <p>
-            Здесь B1…B17 — сырые каналы виртуального устройства, а не номера
-            игроков. Они проходят через калибровку и нормализатор. Для игровых
-            решений используйте понятный пульт на вкладке «Тестовая партия».
-          </p>
+          <div class="diagnostics-heading"><div><h3><svg class="ui-icon" aria-hidden="true"><use href="/ui/assets/setup-icons.svg#pulse" /></svg>Диагностика каналов</h3><p>B1…B17 — входы виртуального устройства. Нажмите кнопку и проверьте сигнал через калибровку и нормализатор.</p></div><span class="simulation-label">Симуляция ввода</span></div>
+          <div class="diagnostics-controls">
           <label
-            >Пульт
+            >Проверяемый пульт
             <select id="sim-device"></select
           ></label>
+          <span class="hint">Удерживаемые каналы: <strong id="sim-pressed">нет</strong></span>
+          </div>
           <div id="sim-buttons" class="sim-buttons"></div>
           <p class="hint">
-            Для B1–B4: ←, →, Backspace, Enter, когда фокус в этом блоке.
+            <span>С клавиатуры: <kbd>←</kbd> <kbd>→</kbd> <kbd>Backspace</kbd> <kbd>Enter</kbd> — каналы B1–B4, когда фокус в этом блоке.</span><span>Игровые решения — на вкладке «Тестовая партия».</span>
           </p>
         </div>
-        <div class="card">
-          <h3>Последние нажатия</h3>
-          <div id="edge-list" class="edge-list" aria-live="polite"></div>
-        </div>
+        <p class="devices-footnote"><span aria-hidden="true">◇</span> Раскладка общая для устройств одной модели. Привязка физических пультов к игрокам ещё не реализована.</p>
       </section>
       <section id="rules" class="panel" hidden>
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">02 / ПРАВИЛА</span>
-            <h2>Конфигурация</h2>
+        <div class="rules-workspace">
+          <div class="rules-main">
+            <div class="rules-topbar">
+              <div class="rules-intro">
+                <span class="rules-emblem" aria-hidden="true"><span class="rule-icon rule-icon-book"></span></span>
+                <div>
+                  <span class="eyebrow">02 / ПРАВИЛА</span>
+                  <h2>Правила партии</h2>
+                  <p>Ваш город. Ваши правила.<br />Настройте состав, роли и ритм игры.</p>
+                </div>
+              </div>
+              <div class="rules-presets-column">
+                <div class="rules-presets toolbar">
+                  <label class="rules-preset-select">Пресет<select id="presets"></select></label>
+                  <button id="save-preset" type="button"><span class="rule-icon rule-icon-save" aria-hidden="true"></span>Сохранить пресет</button>
+                  <button id="load-preset" type="button" class="secondary"><span class="rule-icon rule-icon-folder" aria-hidden="true"></span>Загрузить</button>
+                  <label class="rules-preset-name">Имя своего пресета<input id="preset-name" type="text" maxlength="40" placeholder="Например, семейная игра" /></label>
+                </div>
+                <div id="rules-summary" class="rules-summary" aria-live="polite"></div>
+              </div>
+            </div>
+            <div id="rules-lock" class="test-banner" role="status" hidden>
+              Настройки текущей партии зафиксированы. Изменить их можно после
+              завершения или прерывания теста.
+            </div>
+            <nav id="rule-links" class="rule-links" aria-label="Разделы настроек"></nav>
+            <div id="form-sections"></div>
+            <div class="rules-save-bar actions">
+              <button id="save-config" type="button"><span class="rule-icon rule-icon-save" aria-hidden="true"></span>Сохранить настройки</button>
+              <button id="export-config" type="button" class="secondary"><span class="rule-icon rule-icon-file" aria-hidden="true"></span>Экспорт JSON</button>
+              <label class="file-label"><span class="rule-icon rule-icon-upload" aria-hidden="true"></span>Импорт JSON<input id="import-config" type="file" accept="application/json,.json" /></label>
+              <button id="reset-config" type="button" class="secondary"><span class="rule-icon rule-icon-reset" aria-hidden="true"></span>Сбросить к значениям по умолчанию</button>
+            </div>
+            <div id="config-status" class="config-status" role="status" aria-live="polite"></div>
+            <p class="rules-save-note"><span class="rule-icon rule-icon-shield" aria-hidden="true"></span>Правила сохраняются до начала партии. После раздачи ролей они зафиксированы.</p>
           </div>
+          <aside class="rules-atmosphere" aria-label="Об атмосфере игры">
+            <div class="rules-aside-copy">
+              <span class="rules-aside-kicker">ДОГОВОРИТЕСЬ НА БЕРЕГУ</span>
+              <blockquote>«Хорошая партия начинается с&nbsp;честных правил»</blockquote>
+              <span class="rules-aside-line" aria-hidden="true"></span>
+              <p>Здесь вы задаёте атмосферу.<br />Остальное — дело игроков.</p>
+            </div>
+            <div class="rules-aside-brand" aria-hidden="true"><span>MAFIA</span><small>БОЛЬШЕ, ЧЕМ ИГРА</small></div>
+          </aside>
         </div>
-        <p>
-          Изменения проверяются сервером, сохраняются и экспортируются. В режиме
-          симуляции их можно проверить на отдельном тестовом стенде. Обычный
-          игровой интерфейс ещё не готов.
-        </p>
-        <div class="card toolbar">
-          <label>Пресет<select id="presets"></select></label
-          ><button id="load-preset" type="button">Загрузить</button
-          ><label
-            >Имя своего пресета<input
-              id="preset-name"
-              type="text"
-              maxlength="40"
-              placeholder="Например, семейная игра" /></label
-          ><button id="save-preset" type="button" class="secondary">
-            Сохранить пресет
-          </button>
-        </div>
-        <div id="rules-lock" class="test-banner" role="status" hidden>
-          Настройки текущей партии зафиксированы. Изменить их можно после
-          завершения или прерывания теста.
-        </div>
-        <nav
-          id="rule-links"
-          class="rule-links"
-          aria-label="Разделы настроек"
-        ></nav>
-        <div id="rules-summary" class="rules-summary surface"></div>
-        <div id="form-sections"></div>
-        <div class="card actions">
-          <button id="save-config" type="button">Сохранить настройки</button
-          ><button id="export-config" type="button" class="secondary">
-            Экспорт JSON</button
-          ><label class="file-label"
-            >Импорт JSON<input
-              id="import-config"
-              type="file"
-              accept="application/json,.json" /></label
-          ><button id="reset-config" type="button" class="secondary">
-            Сбросить к значениям по умолчанию
-          </button>
-        </div>
-        <div
-          id="config-status"
-          class="config-status"
-          role="status"
-          aria-live="polite"
-        ></div>
       </section>
       <section id="lab" class="panel" hidden>
         <div class="game-heading">

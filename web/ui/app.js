@@ -117,18 +117,35 @@ function renderFields(fields) {
   container.replaceChildren();
   const links = $("#rule-links");
   links.replaceChildren();
+  const sections = {
+    "Основное": { kind: "basic", icon: "settings", description: "Базовые параметры вашей партии" },
+    "Роли": { kind: "roles", icon: "players", description: "Укажите количество каждой роли в городе" },
+    "Речи и голосование": { kind: "voting", icon: "microphone", description: "Порядок выступлений, право голоса и решение города" },
+    "Дополнительные правила": { kind: "advanced", icon: "file", description: "Ночные действия, способности ролей и условия победы" },
+    "Таймеры": { kind: "timers", icon: "clock", description: "Ритм вашей игры · все длительности в секундах" },
+  };
   let sectionIndex = 0;
   for (const section of [...new Set(fields.map((field) => field.section))]) {
     const card = document.createElement("section");
-    card.className = "card";
+    const metadata = sections[section] || { kind: "other", icon: "file", description: "Дополнительные параметры партии" };
+    card.className = "card rule-section";
+    card.dataset.ruleSection = metadata.kind;
     card.id = `rule-section-${sectionIndex++}`;
     const link = document.createElement("a");
     link.href = "#" + card.id;
     link.textContent = section;
     links.append(link);
+    const heading = document.createElement("div");
+    heading.className = "rule-section-heading";
+    const icon = document.createElement("span");
+    icon.className = `rule-icon rule-icon-${metadata.icon}`;
+    icon.setAttribute("aria-hidden", "true");
     const title = document.createElement("h3");
     title.textContent = section;
-    card.append(title);
+    const description = document.createElement("p");
+    description.textContent = metadata.description;
+    heading.append(icon, title, description);
+    card.append(heading);
     const grid = document.createElement("div");
     grid.className = "field-grid";
     for (const field of fields.filter((item) => item.section === section)) {
@@ -137,8 +154,11 @@ function renderFields(fields) {
       );
       label.className = "field" + (field.kind === "bool" ? " check" : "");
       label.dataset.path = field.path;
+      if (field.kind === "order") label.classList.add("field-order");
+      if (field.kind === "nullableInt") label.classList.add("field-nullable");
       const caption = document.createElement("span");
       caption.textContent = field.label;
+      caption.className = "field-caption";
       if (field.kind === "order") {
         const controls = document.createElement("div");
         controls.className = "order-controls";
@@ -180,7 +200,8 @@ function renderFields(fields) {
         control.type = "checkbox";
       } else {
         control = document.createElement("input");
-        control.type = field.kind === "order" ? "text" : "number";
+        control.type = "number";
+        if (field.kind === "nullableInt") control.placeholder = "Без лимита";
         if (field.kind === "int" || field.kind === "nullableInt") {
           control.min = field.min;
           control.max = field.max;
@@ -195,11 +216,6 @@ function renderFields(fields) {
           value = control.value === "" ? null : Number(control.value);
         if (field.kind === "nullableInt")
           value = control.value === "" ? null : Number(control.value);
-        if (field.kind === "order")
-          value = control.value
-            .split(",")
-            .map((part) => part.trim())
-            .filter(Boolean);
         pathSet(draft, field.path, value);
         markDirty(label);
       });
@@ -208,7 +224,7 @@ function renderFields(fields) {
         const help = document.createElement("small");
         help.textContent =
           field.path === "day.speechesEnabled"
-            ? "В начале каждого дня живые игроки по очереди получают время высказать своё мнение. Длительность задаётся в настройке «Индивидуальная речь, с». Затем — общее обсуждение, если оно включено."
+            ? "В начале дня живые игроки по очереди высказывают своё мнение. Время — в таймерах."
             : field.help;
         label.append(help);
       }
@@ -242,8 +258,32 @@ function updateDependencies() {
     (sum, n) => sum + Number(n || 0),
     0,
   );
-  $("#rules-summary").textContent =
-    `${draft.playerCount} игроков · Назначено ролей: ${total} · Начало: ${draft.start.firstPhase === "day" ? "день" : "ночь"} · Голосование: ${draft.voting.inputMode === "sequential" ? "по очереди" : "одновременно"} · Индивидуальные речи: ${draft.day.speechesEnabled ? "включены" : "выключены"}`;
+  const summary = $("#rules-summary");
+  const metrics = [
+    ["players", "Игроков", draft.playerCount],
+    ["roles", "Ролей", `${total} из ${draft.playerCount}`],
+    ["list", "Голосование", draft.voting.inputMode === "sequential" ? "по очереди" : "одновременно"],
+    ["microphone", "Инд. речи", draft.day.speechesEnabled ? "вкл." : "выкл."],
+  ];
+  summary.replaceChildren();
+  for (const [iconName, label, value] of metrics) {
+    const metric = document.createElement("span");
+    metric.className = "rules-metric";
+    const icon = document.createElement("span");
+    icon.className = `rule-icon rule-icon-${iconName}`;
+    icon.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.textContent = `${label}: `;
+    const number = document.createElement("strong");
+    number.textContent = value;
+    text.append(number);
+    metric.append(icon, text);
+    if (iconName === "roles" && total !== draft.playerCount) {
+      metric.classList.add("rules-metric-warning");
+      metric.title = "Сумма ролей должна совпадать с числом игроков";
+    }
+    summary.append(metric);
+  }
 
   for (const field of document.querySelectorAll(".field[data-path]")) {
     const path = field.dataset.path;
@@ -308,58 +348,136 @@ function renderPresets(presets) {
   ))
     select.append(option(name, name));
   if (presets[previous]) select.value = previous;
+  else {
+    const matching = Object.keys(presets).find(
+      (name) => JSON.stringify(presets[name]) === JSON.stringify(draft),
+    );
+    if (matching) select.value = matching;
+  }
+}
+function setupIcon(name) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.classList.add("ui-icon");
+  icon.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `/ui/assets/setup-icons.svg#${name}`);
+  icon.append(use);
+  return icon;
+}
+function renderRawChannels(data) {
+  const id = `sim-${String($("#sim-device").value).padStart(2, "0")}`;
+  const pressed = data.devices.find((device) => device.connectionId === id)?.lastRaw || [];
+  $("#sim-pressed").textContent = pressed.length ? pressed.join(", ") : "нет";
+  for (const button of $("#sim-buttons").children)
+    button.classList.toggle("is-pressed", pressed.includes(button.textContent));
 }
 function renderDiagnostics(data) {
-  $("#device-count").textContent = `${data.devices.length} источников`;
+  const supported = data.devices.filter((device) => device.supported);
+  const configured = supported.filter((device) => device.profileId);
+  const profiles = [...new Set(configured.map((device) => device.profileId))];
+  $("#device-count").textContent = `(${data.devices.length})`;
+  $("#device-total").textContent = String(data.devices.length);
+  $("#device-supported").textContent = `Поддерживаются: ${supported.length}`;
+  $("#device-profile").textContent = profiles.length === 1 ? profiles[0] : profiles.length ? `${profiles.length} разных` : "Не назначены";
+  const status = $("#device-calibration");
+  const calibrated = supported.length > 0 && configured.length === supported.length;
+  status.textContent = data.fault ? "Ошибка ввода" : data.calibration ? "Назначение" : calibrated ? "Назначена" : "Не назначена";
+  status.dataset.state = data.fault ? "warning" : data.calibration ? "active" : calibrated ? "ready" : "warning";
+  $("#device-calibration-detail").textContent = data.fault ? "Проверьте подключение" : data.calibration ? `${data.calibration.done} из ${data.calibration.total} кнопок` : `С профилем: ${configured.length} из ${supported.length}`;
+  $("#device-list-title").textContent = currentView.mode === "simulated" ? "Виртуальные пульты" : "Подключённые пульты";
+  $("#device-health").textContent = data.fault ? "Ошибка источника ввода" : data.devices.length ? `${data.devices.length} подключено · ${supported.length} поддерживается` : "Ожидание устройств";
+  $("#device-health").classList.toggle("warn", !!data.fault || !supported.length || supported.length !== data.devices.length);
   $("#fault").hidden = !data.fault;
   $("#fault").textContent = data.fault || "";
+  $("#device-empty").hidden = data.devices.length > 0;
   const list = $("#device-list");
   list.replaceChildren();
   for (const d of data.devices) {
     const card = document.createElement("article");
-    card.className = "device";
+    card.className = "device" + (d.lastRaw.length ? " is-active" : "");
+    const emblem = document.createElement("span");
+    emblem.className = "device-icon";
+    emblem.append(setupIcon("remote"));
+    const info = document.createElement("div");
+    info.className = "device-info";
     const title = document.createElement("h3");
     title.textContent = d.label;
     const badge = document.createElement("span");
     badge.className = "badge" + (d.supported ? "" : " warn");
-    badge.textContent = d.supported
-      ? "HID-кнопки обнаружены"
-      : "Не поддерживается";
-    const meta = document.createElement("p");
-    meta.className = "meta";
-    meta.textContent = `${d.connectionId} · VID ${d.vendorId.toString(16).padStart(4, "0")} · PID ${d.productId.toString(16).padStart(4, "0")}`;
+    badge.textContent = d.supported ? "Подключён · HID" : "Не поддерживается";
     const profile = document.createElement("p");
-    profile.textContent = d.profileId
-      ? `Профиль: ${d.profileId}`
-      : "Профиль не назначен";
+    profile.textContent = "Профиль: ";
+    const profileName = document.createElement("span");
+    profileName.className = "device-profile";
+    profileName.textContent = d.profileId || "не назначен";
+    profile.append(profileName);
     const raw = document.createElement("p");
     raw.className = "meta";
-    raw.textContent = `Сейчас нажаты: ${d.lastRaw.length ? d.lastRaw.join(", ") : "ничего"}`;
-    card.append(title, badge, meta, profile, raw);
+    raw.textContent = `Нажаты: ${d.lastRaw.length ? d.lastRaw.join(", ") : "ничего"}`;
+    const meta = document.createElement("p");
+    meta.className = "meta device-identity";
+    meta.textContent = `${d.connectionId} · VID ${d.vendorId.toString(16).padStart(4, "0")} / PID ${d.productId.toString(16).padStart(4, "0")}`;
+    info.append(title, badge, profile, raw, meta);
     if (d.reason) {
       const reason = document.createElement("p");
       reason.textContent = d.reason;
-      card.append(reason);
+      info.append(reason);
     }
+    card.append(emblem, info);
     list.append(card);
   }
   const calDevice = $("#cal-device");
   const old = calDevice.value;
   calDevice.replaceChildren();
-  for (const d of data.devices.filter((device) => device.supported))
+  for (const d of supported)
     calDevice.append(option(d.connectionId, `${d.label} (${d.connectionId})`));
-  if (data.devices.some((device) => device.connectionId === old))
+  if (supported.some((device) => device.connectionId === old))
     calDevice.value = old;
   $("#cal-progress").textContent = data.calibration
     ? `Нажмите ${actionNames[data.calibration.nextAction] || data.calibration.nextAction.replace("SEAT_", "№")} на ${data.calibration.connectionId}. Готово ${data.calibration.done} из ${data.calibration.total}. Перед следующей кнопкой отпустите предыдущую. ${data.calibration.message || ""}`
-    : "Калибровка не выполняется.";
+    : supported.length ? "Выберите источник и начните калибровку, чтобы изменить назначение кнопок." : "Подключите поддерживаемый пульт, чтобы назначить кнопки.";
+  $("#cal-cancel").disabled = !data.calibration;
+  const steps = $("#cal-steps");
+  steps.hidden = !data.calibration;
+  steps.replaceChildren();
+  if (data.calibration) {
+    const calibration = data.calibration;
+    const actions = calibration.mode === "four" ? ["◀", "▶", "Назад", "OK"] : [...Array.from({ length: calibration.total - 2 }, (_, i) => String(i + 1)), "Назад", "OK"];
+    actions.forEach((action, index) => {
+      const step = document.createElement("span");
+      step.className = "cal-step" + (index < calibration.done ? " done" : index === calibration.done ? " current" : "");
+      step.textContent = `${index < calibration.done ? "✓ " : ""}${action}`;
+      if (index === calibration.done) step.setAttribute("aria-current", "step");
+      steps.append(step);
+    });
+  }
   const edges = $("#edge-list");
   edges.replaceChildren();
+  if (!data.edges.length) {
+    const empty = document.createElement("p");
+    empty.className = "edge-empty";
+    empty.textContent = "Пока тихо. Нажмите кнопку на пульте — здесь появится её сигнал.";
+    edges.append(empty);
+  }
   for (const e of [...data.edges].reverse()) {
     const row = document.createElement("div");
-    row.textContent = `${e.connectionId} · ${e.channel}${e.action ? " → " + e.action : ""} · #${e.sequence}`;
+    row.className = "edge-row";
+    const dot = document.createElement("span");
+    dot.className = "edge-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const source = document.createElement("span");
+    source.className = "edge-source";
+    source.textContent = e.connectionId;
+    const channel = document.createElement("span");
+    channel.className = "edge-channel";
+    channel.textContent = `${e.channel}${e.action ? " → " + (actionNames[e.action] || e.action) : ""}`;
+    const sequence = document.createElement("span");
+    sequence.className = "edge-sequence";
+    sequence.textContent = `#${e.sequence}`;
+    row.append(dot, source, channel, sequence);
     edges.append(row);
   }
+  renderRawChannels(data);
 }
 const gameUI = new GameUI({
   send: command,
@@ -414,6 +532,7 @@ function receive(view) {
     "#form-sections input,#form-sections select,#save-config,#load-preset,#reset-config,#import-config,#cal-start",
   ))
     control.disabled = locked;
+  $("#cal-start").disabled = locked || !view.diagnostics.devices.some((device) => device.supported) || !!view.diagnostics.calibration;
   renderLab(view.lab);
 }
 async function saveConfig(value = draft) {
@@ -509,6 +628,7 @@ function initControls() {
       }
     });
     button.addEventListener("click", () => {
+      document.body.dataset.page = button.dataset.tab;
       for (const tab of document.querySelectorAll("[data-tab]")) {
         tab.classList.toggle("selected", tab === button);
         tab.setAttribute("aria-selected", String(tab === button));
@@ -517,6 +637,12 @@ function initControls() {
       for (const panel of ["devices", "rules", "lab"])
         $("#" + panel).hidden = panel !== button.dataset.tab;
     });
+  });
+  bind("#device-layout", "change", (event) => {
+    $("#device-list").dataset.layout = event.target.value;
+  });
+  bind("#sim-device", "change", () => {
+    if (currentView) renderRawChannels(currentView.diagnostics);
   });
   for (let i = 5; i <= 15; i++)
     $("#cal-count").append(option(String(i), String(i)));

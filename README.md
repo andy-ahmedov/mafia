@@ -75,4 +75,4 @@ node scripts/check_setup_ui.mjs
 
 Она проверяет калибровку, редактор правил, сохранение, пресеты, JSON и блокировку настроек во время партии, а также одинаковый фон трёх вкладок при переключении и прокрутке и общую палитру кнопок и полей. Скриншоты для сравнения с референсами сохраняются в `dist/setup-ui-review`.
 
-[План реализации](docs/IMPLEMENTATION_PLAN.md) · [Дизайн и ресурсы](docs/design/README.md) · [Голос](docs/VOICE.md)
+[План реализации](docs/IMPLEMENTATION_PLAN.md) · [Аудит репозитория](docs/REPOSITORY_AUDIT.md) · [Дизайн и ресурсы](docs/design/README.md) · [Голос](docs/VOICE.md)

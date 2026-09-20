@@ -55,15 +55,15 @@ func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
 				if l.project().Players[seat-1].Role != "" {
 					t.Fatal("role exposed before deal")
 				}
-				if err = l.command(ctx, fmt.Sprintf("name-%d", seat), "name", fmt.Sprintf("Имя %d", seat)); err != nil {
+				if err = sendLabControl(ctx, l, fmt.Sprintf("name-%d", seat), "name", fmt.Sprintf("Имя %d", seat)); err != nil {
 					t.Fatal(err)
 				}
 				if seat == 1 {
 					req := command{CommandID: "stale-confirm", Context: l.project().Context, ConnectionID: "sim-01", Action: "confirm"}
-					if err = l.command(ctx, "pause-deal", "pause", ""); err != nil {
+					if err = sendLabControl(ctx, l, "pause-deal", "pause", ""); err != nil {
 						t.Fatal(err)
 					}
-					if err = l.command(ctx, "resume-deal", "resume", ""); err != nil {
+					if err = sendLabControl(ctx, l, "resume-deal", "resume", ""); err != nil {
 						t.Fatal(err)
 					}
 					send(1, "reveal", 0)
@@ -81,7 +81,7 @@ func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
 				if err = l.finishCue(ctx, fmt.Sprintf("start-cue-%d", w.ID), w.ID, w.CueID); err != nil {
 					t.Fatal(err)
 				}
-				if err = l.command(ctx, fmt.Sprintf("start-tick-%d", w.ID), "skip", ""); err != nil {
+				if err = sendLabControl(ctx, l, fmt.Sprintf("start-tick-%d", w.ID), "skip", ""); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -121,7 +121,7 @@ func TestSemanticLabDealVoteAndRecoveryProjection(t *testing.T) {
 			if after.Current() == nil || after.Current().ID != before.Current().ID || !maps.Equal(after.Current().Decisions, before.Current().Decisions) {
 				t.Fatal("duplicate changed vote window or decisions")
 			}
-			if err = l.command(ctx, "pause-vote", "pause", ""); err != nil {
+			if err = sendLabControl(ctx, l, "pause-vote", "pause", ""); err != nil {
 				t.Fatal(err)
 			}
 			v = l.project()

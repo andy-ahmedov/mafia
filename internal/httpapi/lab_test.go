@@ -109,7 +109,7 @@ func TestSimulatedGameAvailableOnlyThroughAuthorizedLocalSession(t *testing.T) {
 		t.Fatalf("test start: %d", resp.StatusCode)
 	}
 	resp.Body.Close()
-	resp = do("api/commands", map[string]any{"type": "testName", "commandId": "name-lab-001", "name": "Игрок 1"})
+	resp = do("api/commands", addressedControl(server.lab, "name-lab-001", "testName", "Игрок 1"))
 	if resp.StatusCode != 200 {
 		t.Fatalf("name: %d", resp.StatusCode)
 	}
@@ -166,7 +166,7 @@ func TestSimulatedButtonRoutesToOwningSeatThroughRegistry(t *testing.T) {
 	if err := l.start(ctx, c, "create-lab-001"); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.command(ctx, "name-lab-001", "name", "Игрок 1"); err != nil {
+	if err := sendLabControl(ctx, l, "name-lab-001", "name", "Игрок 1"); err != nil {
 		t.Fatal(err)
 	}
 	if v := l.project(); v.CardRole == "" || len(v.Players) != 5 || v.Players[1].Name != "" {
@@ -174,13 +174,13 @@ func TestSimulatedButtonRoutesToOwningSeatThroughRegistry(t *testing.T) {
 	}
 	visibleCardStamp := l.stamp()
 	waitFor(t, func() bool { return l.stamp() != visibleCardStamp })
-	if err := l.command(ctx, "pause-visible-card-001", "pause", ""); err != nil {
+	if err := sendLabControl(ctx, l, "pause-visible-card-001", "pause", ""); err != nil {
 		t.Fatal(err)
 	}
 	if v := l.project(); v.CardRole != "" || v.CardVisible || v.Window != nil {
 		t.Fatal("pause exposed a visible card")
 	}
-	if err := l.command(ctx, "resume-visible-card-001", "resume", ""); err != nil {
+	if err := sendLabControl(ctx, l, "resume-visible-card-001", "resume", ""); err != nil {
 		t.Fatal(err)
 	}
 	if v := l.project(); v.CardRole != "" || v.Phase != "DEAL" {
@@ -211,7 +211,7 @@ func TestSimulatedButtonRoutesToOwningSeatThroughRegistry(t *testing.T) {
 	if v := l.project(); v.CardRole != "" {
 		t.Fatal("confirmed card leaked to next seat")
 	}
-	if err := l.command(ctx, "pause-lab-001", "pause", ""); err != nil {
+	if err := sendLabControl(ctx, l, "pause-lab-001", "pause", ""); err != nil {
 		t.Fatal(err)
 	}
 	if v := l.project(); v.Execution != "PAUSED" || v.CardRole != "" || v.Window != nil {
@@ -258,7 +258,7 @@ func TestRecordedCueMustFinishBeforeGameTimerStarts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for seat := 1; seat <= 5; seat++ {
-		if err := l.command(ctx, fmt.Sprintf("voice-name-%d", seat), "name", fmt.Sprintf("Игрок %d", seat)); err != nil {
+		if err := sendLabControl(ctx, l, fmt.Sprintf("voice-name-%d", seat), "name", fmt.Sprintf("Игрок %d", seat)); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := l.service.Dispatch(ctx, game.Command{ID: fmt.Sprintf("voice-card-%d", seat), GameID: l.state().GameID, Kind: "card_confirm", Actor: seat}, time.Now()); err != nil {

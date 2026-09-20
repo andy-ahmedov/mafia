@@ -8,12 +8,53 @@ let dirty = false;
 let lastConfigRevision = -1;
 let tabToken = sessionStorage.getItem("mafia-tab-token") || "";
 let lastLabContext = "";
-let lastLabUpdate = 0;
+let eventStreamID = 0;
+let eventStreamConnected = false;
+let lastEventActivity = 0;
+let connectionNotice = "";
+let resumeAddress;
+const controlCommands = new Set([
+  "testName",
+  "testSkip",
+  "testPause",
+  "testResume",
+  "testAbort",
+]);
+function controlAddress() {
+  const lab = currentView?.lab;
+  return {
+    gameId: lab?.gameId || "",
+    context: lab?.context || "",
+    windowId: lab?.window?.id || 0,
+  };
+}
 function api(path, options = {}) {
   return fetch(path, {
     ...options,
     headers: { ...options.headers, "X-Mafia-Tab": tabToken },
   });
+}
+
+function heartbeat(
+  screenReady = eventStreamConnected &&
+    !document.hidden &&
+    Date.now() - lastEventActivity <= 3000,
+) {
+  return api("/api/heartbeat", {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ streamId: eventStreamID, screenReady }),
+  });
+}
+
+function screenUnavailable() {
+  voice.stop();
+  gameUI.connection(true);
+  if (eventStreamConnected) {
+    eventStreamConnected = false;
+    heartbeat(false).catch(() => {});
+  }
 }
 
 function notice(message) {
@@ -27,7 +68,7 @@ const voice = new AudioPlayer({
         if (document.hidden || currentView?.lab?.execution !== "PAUSED") return;
         $("#lab-audio-status").textContent = "Продолжаем партию…";
         try {
-          await command("testResume");
+          await command("testResume", resumeAddress);
         } catch (error) {
           notice(error.message);
         }
@@ -93,7 +134,12 @@ function command(type, detail = {}, options = {}) {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type, commandId: crypto.randomUUID(), ...detail }),
+    body: JSON.stringify({
+      type,
+      commandId: crypto.randomUUID(),
+      ...(controlCommands.has(type) ? controlAddress() : {}),
+      ...detail,
+    }),
   }).then(async (response) => {
     if (!response.ok) {
       const body = await response.text();
@@ -494,7 +540,6 @@ function renderLab(lab) {
     voice.stop();
     return;
   }
-  lastLabUpdate = Date.now();
   voice.sync(document.hidden ? null : lab.cue);
   gameUI.render(lab, currentView.config);
 }
@@ -758,6 +803,10 @@ function initControls() {
   });
   bind("#lab-resume", "click", () => {
     if (currentView?.lab?.resumeClip) {
+      if (voice.active?.preview && voice.active.purpose === "resume") return;
+      // Keep the address selected before narration, even if the view changes
+      // while the preview is playing. A late preview cannot resume a new pause.
+      resumeAddress = controlAddress();
       $("#lab-audio-status").textContent = "Звучит объявление о продолжении…";
       voice.preview(currentView.lab.resumeClip, "resume");
     }
@@ -845,31 +894,23 @@ async function start() {
   receive(await response.json());
   if (currentView.lab) $("#lab-tab").click();
   streamEvents();
-  setInterval(
-    () => api("/api/heartbeat", { method: "POST" }).catch(() => {}),
-    1000,
-  );
+  setInterval(() => {
+    if (eventStreamConnected && Date.now() - lastEventActivity > 3000)
+      screenUnavailable();
+    heartbeat().catch(() => {});
+  }, 1000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) return;
-    voice.stop();
-    gameUI.connection(true);
-    if (currentView?.lab?.active && currentView.lab.execution === "RUNNING")
-      command("testPause", {}, { keepalive: true }).catch(() => {});
+    screenUnavailable();
+    heartbeat(false).catch(() => {});
   });
-  setInterval(() => {
-    if (
-      currentView?.lab?.active &&
-      currentView.lab.execution === "RUNNING" &&
-      Date.now() - lastLabUpdate > 3500
-    )
-      gameUI.connection(true);
-  }, 1000);
 }
 async function streamEvents() {
   for (;;) {
     try {
       const response = await api("/api/events");
       if (!response.ok) throw new Error(`SSE: ${response.status}`);
+      eventStreamID = Number(response.headers.get("X-Mafia-Stream"));
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -881,17 +922,25 @@ async function streamEvents() {
         while ((cut = buffer.indexOf("\n\n")) >= 0) {
           const chunk = buffer.slice(0, cut);
           buffer = buffer.slice(cut + 2);
+          lastEventActivity = Date.now();
+          eventStreamConnected = true;
+          if (connectionNotice) {
+            if ($("#notice").textContent === connectionNotice) notice("");
+            connectionNotice = "";
+          }
           const line = chunk
             .split("\n")
             .find((part) => part.startsWith("data: "));
           if (line) receive(JSON.parse(line.slice(6)));
         }
       }
-      gameUI.connection(true);
-      notice("Соединение с приложением прервано. Переподключение…");
+      screenUnavailable();
+      connectionNotice = "Соединение с приложением прервано. Переподключение…";
+      notice(connectionNotice);
     } catch (error) {
-      gameUI.connection(true);
-      notice(`Соединение: ${error.message}. Повтор…`);
+      screenUnavailable();
+      connectionNotice = `Соединение: ${error.message}. Повтор…`;
+      notice(connectionNotice);
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }

@@ -47,11 +47,52 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 page.setDefaultTimeout(12000);
+// Fail only the event transport. Views, commands, heartbeat and real audio keep
+// using the server; reloading the page reinstalls this controlled fault hook.
+await page.addInitScript(() => {
+  const nativeFetch = window.fetch.bind(window);
+  let controller;
+  let disconnected = false;
+  window.__mafiaSSEFault = {
+    disconnect() {
+      disconnected = true;
+      controller?.abort();
+    },
+    restore() {
+      disconnected = false;
+    },
+  };
+  window.fetch = (input, options = {}) => {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (url.pathname !== "/api/events") return nativeFetch(input, options);
+    if (disconnected)
+      return Promise.reject(new TypeError("Acceptance test: SSE transport disconnected"));
+    controller = new AbortController();
+    const originalSignal = options.signal || (input instanceof Request ? input.signal : null);
+    return nativeFetch(input, {
+      ...options,
+      signal: originalSignal
+        ? AbortSignal.any([originalSignal, controller.signal])
+        : controller.signal,
+    });
+  };
+});
 const errors = [];
 const network = [];
+let successfulHeartbeats = 0;
 page.on("response", async (r) => {
-  if (r.url().includes("/api/") && r.status() >= 400)
-    console.log("HTTP", r.status(), await r.text().catch(() => ""));
+  if (r.url().endsWith("/api/heartbeat") && r.status() === 200)
+    successfulHeartbeats++;
+  if (r.url().includes("/api/") && r.status() >= 400) {
+    const request = r.request().postDataJSON() || {};
+    console.log("HTTP", r.status(), JSON.stringify({
+      path: new URL(r.url()).pathname,
+      type: request.type,
+      gameId: request.gameId,
+      context: request.context,
+      windowId: request.windowId,
+    }), await r.text().catch(() => ""));
+  }
 });
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => {
@@ -93,8 +134,9 @@ async function command(type, details = {}) {
     { type, details },
   );
 }
-async function until(fn, label) {
-  for (let i = 0; i < 900; i++) {
+async function until(fn, label, timeoutMs = 90000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
     if (await fn()) return;
     await wait(100);
   }
@@ -113,6 +155,28 @@ async function screenshot(name) {
     ),
     `horizontal overflow ${name}`,
   );
+}
+async function renderedLab(label, stableWindow = false) {
+  let lab;
+  await until(async () => {
+    lab = (await view()).lab;
+    const status = await page.locator("#lab-status").textContent();
+    const rendered = status.includes(`Матч: ${lab.gameId}\n`) &&
+      Number(status.match(/Ревизия: (\d+)/)?.[1]) === lab.revision &&
+      status.includes(`Состояние: ${lab.execution}\n`) &&
+      status.endsWith(`Окно: ${lab.window?.id || "—"}`);
+    // Do not turn a click waiting for the DOM into a command for another
+    // context. Short transition windows may finish naturally before cleanup.
+    return rendered && (!stableWindow || lab.phase === "GAME_OVER" || !lab.window ||
+      (lab.window.status === "active" && lab.window.remainingMs > 1500));
+  }, label);
+  return lab;
+}
+async function abortTestGame(label) {
+  const lab = await renderedLab(`${label}: current context rendered`, true);
+  if (lab.phase === "GAME_OVER") return;
+  await page.locator("#lab-abort").click();
+  await until(async () => (await view()).lab.phase === "GAME_OVER", label);
 }
 async function deal(count) {
   for (let i = 1; i <= count; i++) {
@@ -150,6 +214,131 @@ async function deal(count) {
       "ready accepted",
     );
   }
+}
+async function checkLateResumePreview() {
+  const address = (lab) => ({ gameId: lab.gameId, context: lab.context, windowId: lab.window?.id || 0 });
+  const originalPause = (await view()).lab;
+  let releaseAudio;
+  let audioRequested = false;
+  const audioGate = new Promise((resolve) => { releaseAudio = resolve; });
+  const delayResume = async (route) => {
+    audioRequested = true;
+    await audioGate;
+    // A failed assertion may cancel the pending media request during cleanup.
+    await route.continue().catch(() => {});
+  };
+  await page.route("**/ui/audio/technical_resume.wav", delayResume);
+  try {
+    await page.locator("#lab-resume").click();
+    await until(async () => audioRequested, "resume preview is loading", 10000);
+    // Prepare another pause through real, correctly addressed commands while
+    // the first preview is still loading. No game state or audio ACK is faked.
+    await command("testResume", address(originalPause));
+    await command("testPause", address((await view()).lab));
+    const nextPause = (await view()).lab;
+    assert.notEqual(nextPause.context, originalPause.context);
+    await until(async () => {
+      const status = await page.locator("#lab-status").textContent();
+      return Number(status.match(/Ревизия: (\d+)/)?.[1]) >= nextPause.revision;
+    }, "new pause reaches the browser", 5000);
+    const responsePromise = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/api/commands" &&
+      response.request().postDataJSON()?.type === "testResume");
+    const errorsBefore = errors.length;
+    releaseAudio();
+    const response = await responsePromise;
+    const request = response.request().postDataJSON();
+    for (const [key, value] of Object.entries(address(originalPause)))
+      assert.equal(request[key], value, `late resume retains its original ${key}`);
+    assert.equal(response.status(), 400, "server rejects the stale resume preview");
+    assert.match(await response.text(), /партия или этап изменились/);
+    await until(async () => (await page.locator("#notice").innerText()).includes("партия или этап изменились"), "late preview rejection is handled");
+    await wait(100);
+    // Chromium reports the intentionally rejected request as a resource error.
+    // Any other browser error in this interval remains a test failure.
+    const expectedErrors = errors.splice(errorsBefore);
+    assert(expectedErrors.length <= 1);
+    assert(expectedErrors.every((message) => /^Failed to load resource:.*status of 400/.test(message)), JSON.stringify(expectedErrors));
+    const after = (await view()).lab;
+    assert.equal(after.execution, "PAUSED", "old preview cannot resume the new pause");
+    assert.equal(after.context, nextPause.context);
+  } finally {
+    releaseAudio();
+    await page.unroute("**/ui/audio/technical_resume.wav", delayResume);
+  }
+}
+async function checkSSEPause() {
+  const config = (await view()).presets["Домашняя, 5"];
+  config.start.mafiaIntroduction = false;
+  config.start.firstPhase = "day";
+  config.day.speechesEnabled = false;
+  config.day.discussionEnabled = false;
+  config.defense.enabled = false;
+  config.voting.candidateSource = "all_alive";
+  config.voting.inputMode = "simultaneous";
+  config.timers.roleCardAutoHideSec = 5;
+  config.timers.voteSimultaneousSec = 12;
+  await command("saveConfig", { config });
+  await page.locator("#lab-start").click();
+  await deal(5);
+  await until(async () => {
+    const lab = (await view()).lab;
+    return lab.phase === "DAY_VOTE" && lab.window?.status === "active";
+  }, "SSE regression vote opens after real narration");
+
+  await page.locator("#lab-sim-device").selectOption("1");
+  await page.locator('[data-target="2"]').click();
+  await until(async () => !(await page.locator("#remote-confirm").isDisabled()), "SSE vote draft");
+  await page.locator("#remote-confirm").click();
+  await until(async () => (await view()).lab.players[0].decision?.target === 2, "SSE confirmed vote");
+  await page.locator("#lab-sim-device").selectOption("2");
+  await page.locator("#remote-pass").click();
+  await until(async () => (await view()).lab.players[1].decision?.reason === "pass", "SSE confirmed pass");
+  await page.locator("#lab-sim-device").selectOption("3");
+  await page.locator('[data-target="4"]').click();
+  await until(async () => (await view()).lab.players[2].draft === 4, "SSE unconfirmed draft");
+
+  const before = (await view()).lab;
+  assert(before.window.remainingMs > 5000, "SSE fault must precede the vote deadline");
+  const originalDeadline = Date.now() + before.window.remainingMs;
+  const accepted = before.players.slice(0, 2).map((player) => player.decision);
+  const heartbeatCount = successfulHeartbeats;
+  await page.evaluate(() => window.__mafiaSSEFault.disconnect());
+  try {
+    await until(async () => (await view()).lab.execution === "PAUSED", "SSE loss pauses with a live HTTP heartbeat", 5000);
+    assert(await page.locator("#lab-connection").isVisible(), "lost event stream disables local controls");
+    for (const selector of ["#lab-pause", "#lab-abort", "#lab-skip"])
+      assert(await page.locator(selector).isDisabled(), `SSE loss disables ${selector}`);
+    const paused = (await view()).lab;
+    assert.equal(paused.phase, "DAY_VOTE");
+    assert.deepEqual(paused.players.slice(0, 2).map((player) => player.decision), accepted);
+    await screenshot("sse-disconnected-paused");
+
+    // Remain disconnected beyond the deadline that existed before the fault.
+    await wait(Math.max(0, originalDeadline - Date.now()) + 600);
+    const afterDeadline = (await view()).lab;
+    assert.equal(afterDeadline.execution, "PAUSED", "SSE outage must keep the server paused");
+    assert.equal(afterDeadline.phase, "DAY_VOTE", "SSE outage must not advance voting");
+    assert.deepEqual(afterDeadline.players.slice(0, 2).map((player) => player.decision), accepted);
+    assert(afterDeadline.players.slice(2).every((player) => !player.decision), "unconfirmed players must not acquire timeout decisions");
+    assert(successfulHeartbeats - heartbeatCount >= 3, "HTTP heartbeat remained healthy throughout the SSE outage");
+  } finally {
+    await page.evaluate(() => window.__mafiaSSEFault.restore());
+  }
+
+  await until(async () => !(await page.locator("#lab-connection").isVisible()), "SSE reconnect updates the screen");
+  await wait(1200);
+  assert.equal((await view()).lab.execution, "PAUSED", "SSE reconnect must not resume automatically");
+  assert.equal(await page.locator("#notice").textContent(), "", "reconnect clears the transport-owned notice");
+  await screenshot("sse-reconnected-paused");
+  await checkLateResumePreview();
+  await page.locator("#lab-resume").click();
+  await until(async () => {
+    const lab = (await view()).lab;
+    return lab.execution === "RUNNING" && lab.phase === "DAY_VOTE" && lab.window?.status === "active";
+  }, "explicit resume after SSE outage");
+  assert.deepEqual((await view()).lab.players.slice(0, 2).map((player) => player.decision), accepted);
+  await abortTestGame("SSE regression game aborted");
 }
 try {
   await page.goto(url);
@@ -302,8 +491,8 @@ try {
     async () => (await view()).lab.window?.kind !== "vote_feedback",
     "spoken feedback finishes",
   );
-  await page.locator("#lab-abort").click();
-  await until(async () => (await view()).lab.phase === "GAME_OVER", "abort");
+  await abortTestGame("abort");
+  await checkSSEPause();
   v = await view();
   c = v.presets["Все роли, 15"];
   c.start.mafiaIntroduction = false;
@@ -357,7 +546,7 @@ try {
   assert.equal(network.length, 0, "runtime contacted external resources");
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: real audio, opening sequence, delayed resume/double click, vote feedback, role autohide/reveal, 5/15 players, vote/pass/clear, frozen pause timer, resume/active reload, five night roles, responsive screens, offline resources; " +
+    "PASS: real audio, opening sequence, delayed resume/double click, stale resume preview rejection, vote feedback, role autohide/reveal, 5/15 players, vote/pass/clear, frozen pause timer, resume/active reload, SSE loss with live heartbeat pauses past the original deadline and preserves decisions, five night roles, responsive screens, offline resources; " +
       out,
   );
 } finally {

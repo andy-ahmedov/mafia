@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +37,7 @@ type Server struct {
 	session        string
 	tabToken       string
 	streamActive   bool
+	streamID       uint64
 	shutdownEvents chan struct{}
 	closeOnce      sync.Once
 	host           string
@@ -319,14 +321,31 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.streamActive = true
+	s.streamID++
+	streamID := s.streamID
 	s.mu.Unlock()
-	defer func() { s.mu.Lock(); s.streamActive = false; s.mu.Unlock() }()
+	if s.lab != nil {
+		_ = s.lab.screenConnection(r.Context(), streamID, true)
+	}
+	defer func() {
+		// Persist the pause before admitting a replacement stream. The old
+		// request is already cancelled, but its safety action still belongs to Go.
+		if s.lab != nil {
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+			defer cancel()
+			_ = s.lab.screenConnection(ctx, streamID, false)
+		}
+		s.mu.Lock()
+		s.streamActive = false
+		s.mu.Unlock()
+	}()
 	f, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "SSE unavailable", 500)
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("X-Mafia-Stream", strconv.FormatUint(streamID, 10))
 	w.Header().Set("X-Accel-Buffering", "no")
 	refresh := time.NewTicker(250 * time.Millisecond)
 	defer refresh.Stop()
@@ -357,7 +376,7 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 			lastInput = inputRev
 			lastLab = labStamp
 			lastHeartbeat = time.Now()
-		} else if time.Since(lastHeartbeat) >= 10*time.Second {
+		} else if time.Since(lastHeartbeat) >= time.Second {
 			if _, err := io.WriteString(w, ": heartbeat\n\n"); err != nil {
 				return
 			}
@@ -375,6 +394,7 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type command struct {
+	GameID       string          `json:"gameId,omitempty"`
 	Context      string          `json:"context,omitempty"`
 	Action       string          `json:"action,omitempty"`
 	Target       int             `json:"target,omitempty"`
@@ -498,9 +518,14 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 	case "testName", "testSkip", "testPause", "testResume", "testAbort":
 		if s.lab == nil {
 			err = errors.New("тестовый стенд выключен")
+		} else if _, found, receiptErr := s.store.Receipt(ctx, req.GameID, req.CommandID); receiptErr != nil {
+			err = receiptErr
+		} else if found {
+			// A lost acknowledgement still succeeds after another game starts,
+			// even if its in-memory HTTP receipt has already been evicted.
 		} else {
 			kind := map[string]string{"testName": "name", "testSkip": "skip", "testPause": "pause", "testResume": "resume", "testAbort": "abort"}[req.Type]
-			err = s.lab.command(ctx, req.CommandID, kind, req.Name)
+			err = s.lab.command(ctx, req, kind)
 		}
 	default:
 		err = errors.New("неизвестная команда")
@@ -527,8 +552,21 @@ func (s *Server) heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 	if !s.requireSession(w, r) {
 		return
 	}
+	var req struct {
+		StreamID    uint64 `json:"streamId"`
+		ScreenReady bool   `json:"screenReady"`
+	}
+	if err := decode(r, &req); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
 	if s.lab != nil {
-		s.lab.heartbeat()
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+		defer cancel()
+		if err := s.lab.heartbeat(ctx, req.StreamID, req.ScreenReady); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
 	}
 	jsonOut(w, 200, map[string]bool{"ok": true})
 }

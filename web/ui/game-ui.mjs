@@ -187,6 +187,8 @@ export class GameUI {
     this.stale = stale;
     $("#lab-connection").hidden = !stale;
     if (stale) {
+      for (const id of ["lab-start", "lab-pause", "lab-resume", "lab-abort", "lab-skip"])
+        $("#" + id).disabled = true;
       this.renderRemote();
       this.renderDeal();
     }
@@ -308,6 +310,7 @@ export class GameUI {
     $("#lab-pause").disabled =
       !lab.active || !running || lab.phase === "GAME_OVER";
     $("#lab-resume").disabled = lab.execution !== "PAUSED";
+    $("#lab-skip").disabled = !running || w?.status !== "active";
     $("#lab-abort").disabled =
       !lab.active ||
       lab.phase === "GAME_OVER" ||
@@ -503,6 +506,9 @@ export class GameUI {
       `Игрок ${l.dealSeat} из ${l.players.length}${p.name ? " · " + p.name : ""}`,
     );
     $("#lab-name-form").hidden = !!p.name || l.execution !== "RUNNING";
+    $("#lab-name-form").querySelectorAll("input, button").forEach((node) => {
+      node.disabled = this.stale;
+    });
     text("#lab-name-label", `Имя игрока №${p.seat}`);
     $("#deal-confirm").hidden = !p.name;
     $("#deal-reveal").hidden = !p.name;

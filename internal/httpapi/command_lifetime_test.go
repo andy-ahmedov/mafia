@@ -35,11 +35,15 @@ func TestAcceptedPauseSurvivesBrowserDisconnect(t *testing.T) {
 	s := &Server{store: store, registry: registry, session: "session", tabToken: "tab", receipts: map[string]json.RawMessage{}, lab: &lab{service: service, registry: registry, runID: "test"}}
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
-	req := httptest.NewRequest("POST", "/api/commands", bytes.NewBufferString(`{"type":"testPause","commandId":"pause-disconnect"}`)).WithContext(cancelled)
+	body, err := json.Marshal(addressedControl(s.lab, "pause-disconnect", "testPause", ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("POST", "/api/commands", bytes.NewReader(body)).WithContext(cancelled)
 	req.AddCookie(&http.Cookie{Name: "mafia_session", Value: "session"})
 	req.Header.Set("X-Mafia-Tab", "tab")
 	for i := 0; i < 2; i++ {
-		req.Body = io.NopCloser(bytes.NewBufferString(`{"type":"testPause","commandId":"pause-disconnect"}`))
+		req.Body = io.NopCloser(bytes.NewReader(body))
 		response := httptest.NewRecorder()
 		s.commandsHandler(response, req)
 		if response.Code != 200 {

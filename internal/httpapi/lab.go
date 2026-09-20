@@ -17,21 +17,25 @@ import (
 	"github.com/andy-ahmedov/mafia/internal/storage"
 )
 
+const screenFault = "потеряна связь с тестовым экраном"
+
 // The lab is deliberately available only with --input=simulated. It is a
 // developer harness, not the public game view or a production input router.
 type lab struct {
-	actionMu      sync.Mutex
-	service       *match.Service
-	voice         *narration.Catalog
-	registry      *input.Registry
-	edges         <-chan input.Edge
-	cancel        context.CancelFunc
-	mu            sync.Mutex
-	contextKey    string
-	contextID     uint64
-	fault         string
-	runID         string
-	lastHeartbeat time.Time
+	actionMu        sync.Mutex
+	service         *match.Service
+	voice           *narration.Catalog
+	registry        *input.Registry
+	edges           <-chan input.Edge
+	cancel          context.CancelFunc
+	mu              sync.Mutex
+	contextKey      string
+	contextID       uint64
+	fault           string
+	runID           string
+	lastHeartbeat   time.Time
+	screenID        uint64
+	screenConnected bool
 }
 
 type labPlayer struct {
@@ -108,8 +112,74 @@ func newLab(ctx context.Context, store *storage.Store, registry *input.Registry)
 	return l, nil
 }
 
-func (l *lab) close()     { l.cancel() }
-func (l *lab) heartbeat() { l.mu.Lock(); l.lastHeartbeat = time.Now(); l.mu.Unlock() }
+func (l *lab) close() { l.cancel() }
+
+// A stream owns its heartbeat generation. Delayed messages from an older
+// stream cannot make its replacement healthy or interrupt it.
+func (l *lab) screenConnection(ctx context.Context, id uint64, connected bool) error {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
+	l.mu.Lock()
+	if id < l.screenID || (!connected && id != l.screenID) {
+		l.mu.Unlock()
+		return nil
+	}
+	l.screenID, l.screenConnected = id, connected
+	if connected {
+		l.lastHeartbeat = time.Now()
+		if l.fault == screenFault {
+			l.fault = ""
+		}
+	}
+	l.mu.Unlock()
+	if !connected {
+		return l.pauseForScreen(ctx, time.Now())
+	}
+	return nil
+}
+
+func (l *lab) heartbeat(ctx context.Context, id uint64, ready bool) error {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
+	l.mu.Lock()
+	if id == 0 || id != l.screenID || !l.screenConnected {
+		l.mu.Unlock()
+		return nil
+	}
+	if ready {
+		l.lastHeartbeat = time.Now()
+		if l.fault == screenFault {
+			l.fault = ""
+		}
+	} else {
+		l.lastHeartbeat = time.Time{}
+	}
+	l.mu.Unlock()
+	if !ready {
+		return l.pauseForScreen(ctx, time.Now())
+	}
+	return nil
+}
+
+func (l *lab) screenAvailable(now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return (l.screenID == 0 || l.screenConnected) && now.Sub(l.lastHeartbeat) <= 3*time.Second
+}
+
+// Caller holds actionMu, so a detected screen failure precedes later ticks.
+func (l *lab) pauseForScreen(ctx context.Context, now time.Time) error {
+	l.mu.Lock()
+	l.fault = screenFault
+	l.mu.Unlock()
+	s := l.state()
+	if s.GameID == "" || s.Execution != "RUNNING" || s.Phase == "GAME_OVER" {
+		return nil
+	}
+	_, err := l.service.Dispatch(ctx, game.Command{ID: fmt.Sprintf("lab-screen:%s:%d", l.runID, now.UnixNano()), GameID: s.GameID, Kind: "pause"}, now)
+	l.syncContext()
+	return err
+}
 
 func (l *lab) state() game.State { return l.service.Snapshot() }
 
@@ -197,20 +267,31 @@ func (l *lab) syncContext() {
 	}
 }
 
-func (l *lab) command(ctx context.Context, commandID, kind, name string) error {
+func (l *lab) command(ctx context.Context, req command, kind string) error {
 	l.actionMu.Lock()
 	defer l.actionMu.Unlock()
-	s := l.state()
-	if s.GameID == "" {
-		return errors.New("тестовая партия не создана")
-	}
-	if found, err := l.service.Receipt(ctx, commandID); err != nil {
+	if found, err := l.service.Receipt(ctx, req.CommandID); err != nil {
 		return err
 	} else if found {
 		return nil
 	}
-	cmd := game.Command{ID: commandID, GameID: s.GameID}
+	l.syncContext()
+	s := l.state()
+	if s.GameID == "" || req.GameID != s.GameID || req.Context == "" || req.Context != l.contextToken() {
+		return errors.New("партия или этап изменились; дождитесь обновления экрана")
+	}
+	windowID := uint64(0)
+	if w := s.Current(); w != nil {
+		windowID = w.ID
+	}
+	if req.WindowID != windowID {
+		return errors.New("игровое окно изменилось; дождитесь обновления экрана")
+	}
+	cmd := game.Command{ID: req.CommandID, GameID: req.GameID}
 	now := time.Now()
+	if kind == "resume" && !l.screenAvailable(now) {
+		return errors.New("восстановите связь с тестовым экраном перед продолжением")
+	}
 	switch kind {
 	case "name":
 		if s.Phase != "DEAL" {
@@ -218,7 +299,7 @@ func (l *lab) command(ctx context.Context, commandID, kind, name string) error {
 		}
 		cmd.Kind = "name"
 		cmd.Actor = s.DealSeat
-		cmd.Name = name
+		cmd.Name = req.Name
 	case "skip":
 		w := s.Current()
 		if w == nil || w.Status != "active" {
@@ -387,11 +468,8 @@ func (l *lab) tick(ctx context.Context, now time.Time) {
 	if _, err := l.voice.ForState(s); err != nil {
 		fault = err.Error()
 	}
-	l.mu.Lock()
-	heartbeat := l.lastHeartbeat
-	l.mu.Unlock()
-	if now.Sub(heartbeat) > 3*time.Second {
-		fault = "потеряна связь с тестовым экраном"
+	if !l.screenAvailable(now) {
+		fault = screenFault
 	}
 	for seat := 1; seat <= len(s.Players) && fault == ""; seat++ {
 		found := false

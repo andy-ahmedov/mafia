@@ -37,19 +37,20 @@ type calibration struct {
 	index      int
 }
 type Registry struct {
-	mu          sync.Mutex
-	devices     map[string]DeviceView
-	rawReports  map[string]map[byte][]string
-	profiles    map[string]Profile
-	tracker     *Tracker
-	cal         *calibration
-	edges       []Edge
-	fault       string
-	calMessage  string
-	revision    uint64
-	contextID   uint64
-	gameEvents  chan Edge
-	saveProfile func(context.Context, Profile) error
+	mu           sync.Mutex
+	devices      map[string]DeviceView
+	rawReports   map[string]map[byte][]string
+	profiles     map[string]Profile
+	tracker      *Tracker
+	cal          *calibration
+	edges        []Edge
+	fault        string
+	calMessage   string
+	revision     uint64
+	contextID    uint64
+	contextSince time.Time
+	gameEvents   chan Edge
+	saveProfile  func(context.Context, Profile) error
 }
 
 func NewRegistry(profiles map[string]Profile, save func(context.Context, Profile) error) *Registry {
@@ -99,8 +100,9 @@ func (r *Registry) ResetGameContext() uint64 {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.contextID++
+	r.contextSince = time.Now()
 	for id := range r.devices {
-		r.tracker.ResetContext(id)
+		r.tracker.resetContextAt(id, r.contextSince)
 	}
 	return r.contextID
 }
@@ -188,6 +190,14 @@ func (r *Registry) apply(ctx context.Context, e Event) {
 		r.rawReports[e.Device.ConnectionID] = map[byte][]string{}
 		r.tracker.Add(e.Device.ConnectionID)
 		r.tracker.Apply(e.Device.ConnectionID, 0, nil, e.At)
+		if !r.contextSince.IsZero() {
+			// The connection itself may still have been queued during reset.
+			boundary := r.contextSince
+			if e.At.After(boundary) {
+				boundary = e.At
+			}
+			r.tracker.resetContextAt(e.Device.ConnectionID, boundary)
+		}
 	case "disconnected":
 		delete(r.devices, e.ConnectionID)
 		delete(r.rawReports, e.ConnectionID)

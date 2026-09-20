@@ -24,8 +24,8 @@ type Event struct {
 	Device       Device
 	ConnectionID string
 	ReportID     byte
-	Pressed      []string // complete set for this report ID; other IDs retain their state
-	At           time.Time
+	Pressed      []string  // complete set for this report ID; other IDs retain their state
+	At           time.Time // captured with time.Now before enqueueing; retain its monotonic clock
 }
 type Source interface {
 	Events() <-chan Event
@@ -148,7 +148,8 @@ type deviceState struct {
 	stable       map[string]bool
 	pending      map[string]pending
 	neutralSince time.Time
-	armed        bool
+	armedAt      time.Time
+	contextSince time.Time
 	sequence     uint64
 	blocked      bool
 }
@@ -186,10 +187,14 @@ func (t *Tracker) CurrentPressed(id string) []string {
 	return result
 }
 func (t *Tracker) ResetContext(id string) {
+	t.resetContextAt(id, time.Now())
+}
+func (t *Tracker) resetContextAt(id string, now time.Time) {
 	if d := t.devices[id]; d != nil {
 		d.pending = map[string]pending{}
 		d.neutralSince = time.Time{}
-		d.armed = false
+		d.armedAt = time.Time{}
+		d.contextSince = now
 		d.blocked = true
 		neutral := true
 		for _, report := range d.reports {
@@ -199,7 +204,7 @@ func (t *Tracker) ResetContext(id string) {
 			}
 		}
 		if neutral {
-			d.neutralSince = time.Now()
+			d.neutralSince = now
 			d.blocked = false
 		}
 	}
@@ -209,6 +214,9 @@ func (t *Tracker) Apply(id string, reportID byte, pressed []string, now time.Tim
 	if d == nil {
 		return
 	}
+	// Readiness belongs to capture time, not the later delivery/tick time. A
+	// queued press that preceded the release barrier must not become actionable.
+	d.arm(now, t.barrier)
 	set := map[string]bool{}
 	for _, c := range pressed {
 		set[c] = true
@@ -223,6 +231,9 @@ func (t *Tracker) Apply(id string, reportID byte, pressed []string, now time.Tim
 	if len(current) == 0 {
 		if d.neutralSince.IsZero() {
 			d.neutralSince = now
+			if d.neutralSince.Before(d.contextSince) {
+				d.neutralSince = d.contextSince
+			}
 		}
 	} else {
 		d.neutralSince = time.Time{}
@@ -237,11 +248,23 @@ func (t *Tracker) Apply(id string, reportID byte, pressed []string, now time.Tim
 			delete(d.stable, c)
 		}
 	}
+	if !d.contextSince.IsZero() && !now.After(d.contextSince) {
+		// Keep old reports as state observations, including releases and other
+		// Report IDs, but invalidate their commands and any previously armed state.
+		d.pending = map[string]pending{}
+		d.armedAt = time.Time{}
+		d.blocked = len(current) != 0
+		return
+	}
 	if len(current) == 0 {
 		d.blocked = false
 		return
 	}
-	if d.blocked || !d.armed {
+	if d.blocked {
+		return
+	}
+	if d.armedAt.IsZero() || now.Before(d.armedAt) {
+		d.armedAt = time.Time{}
 		return
 	}
 	for c := range current {
@@ -261,9 +284,7 @@ func (t *Tracker) Tick(id string, now time.Time) []Edge {
 	if d == nil {
 		return nil
 	}
-	if !d.neutralSince.IsZero() && now.Sub(d.neutralSince) >= t.barrier {
-		d.armed = true
-	}
+	d.arm(now, t.barrier)
 	var channels []string
 	for c, p := range d.pending {
 		if !now.Before(p.due) {
@@ -279,6 +300,12 @@ func (t *Tracker) Tick(id string, now time.Time) []Edge {
 		result = append(result, Edge{ConnectionID: id, Channel: c, Sequence: d.sequence, At: now})
 	}
 	return result
+}
+
+func (d *deviceState) arm(now time.Time, barrier time.Duration) {
+	if d.armedAt.IsZero() && !d.neutralSince.IsZero() && now.Sub(d.neutralSince) >= barrier {
+		d.armedAt = d.neutralSince.Add(barrier)
+	}
 }
 
 // SplitRawHID checks both dimensions before slicing the report payload.

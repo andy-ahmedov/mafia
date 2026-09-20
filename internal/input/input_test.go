@@ -50,7 +50,7 @@ func TestReportIDAndBarrier(t *testing.T) {
 	if got := tr.Tick("one", start.Add(132*time.Millisecond)); len(got) != 1 || got[0].Channel != "r1:u1" {
 		t.Fatalf("report state lost: %v", got)
 	}
-	tr.ResetContext("one")
+	tr.resetContextAt("one", start.Add(135*time.Millisecond))
 	tr.Apply("one", 1, []string{"r1:u1"}, start.Add(140*time.Millisecond))
 	if got := tr.Tick("one", start.Add(time.Second)); len(got) != 0 {
 		t.Fatalf("held key crossed context: %v", got)

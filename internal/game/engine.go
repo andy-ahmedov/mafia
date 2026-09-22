@@ -16,6 +16,11 @@ func (s *State) timers() config.Timers {
 	return s.Config.Timers
 }
 
+// RoleCardDurationMS is the effective duration for a new role-card opening.
+func (s State) RoleCardDurationMS() int64 {
+	return ms(s.timers().RoleCardAutoHideSec)
+}
+
 func (s *State) blockTimers() config.Timers {
 	if s.BlockSource == "night" && s.NightTimers != nil {
 		return *s.NightTimers
@@ -642,13 +647,13 @@ func Apply(previous State, cmd Command, now time.Time) (State, error) {
 			}
 			p.Name = name
 			s.DealCardVisible = true
-			s.DealCardDeadlineMS = now.UnixMilli() + ms(s.Config.Timers.RoleCardAutoHideSec)
+			s.DealCardDeadlineMS = now.UnixMilli() + s.RoleCardDurationMS()
 		case "card_reveal":
 			if p.Name == "" || p.CardConfirmed {
 				return State{}, errors.New("card unavailable")
 			}
 			s.DealCardVisible = true
-			s.DealCardDeadlineMS = now.UnixMilli() + ms(s.Config.Timers.RoleCardAutoHideSec)
+			s.DealCardDeadlineMS = now.UnixMilli() + s.RoleCardDurationMS()
 		case "tick":
 			if !s.DealCardVisible || now.UnixMilli() < s.DealCardDeadlineMS {
 				return State{}, errors.New("card timer not due")

@@ -211,7 +211,7 @@ func (l *lab) project() *labView {
 	}
 	v.Context = l.contextToken()
 	v.RoleCounts = map[string]int{}
-	v.CardDurationMS = int64(s.Config.Timers.RoleCardAutoHideSec) * 1000
+	v.CardDurationMS = s.RoleCardDurationMS()
 	if v.CardVisible {
 		v.CardRemainingMS = max(0, s.DealCardDeadlineMS-time.Now().UnixMilli())
 	}

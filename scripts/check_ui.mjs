@@ -4,6 +4,7 @@ import { mkdtemp, readFile, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
+import { checkTimerAmendments } from "./check_timer_ui.mjs";
 const { chromium } = await import(
   process.env.MAFIA_PLAYWRIGHT_MODULE || "playwright"
 );
@@ -369,6 +370,7 @@ try {
       ),
     "real sound preview",
   );
+  await checkTimerAmendments({ page, view, command, until, screenshot, errors, abortTestGame });
   let v = await view();
   let c = v.presets["Домашняя, 5"];
   c.start.mafiaIntroduction = true;
@@ -384,7 +386,7 @@ try {
   await command("saveConfig", { config: c });
   await until(
     async () =>
-      (await page.locator("#lab-player-count").innerText()).includes("5"),
+      (await page.locator('input[data-path="playerCount"]').inputValue()) === String(c.playerCount),
     "config in UI",
   );
   await page.locator("#lab-start").click();

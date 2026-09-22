@@ -110,6 +110,7 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("GET /ui/audio.mjs", s.asset)
 	mux.HandleFunc("GET /ui/game-ui.mjs", s.asset)
 	mux.HandleFunc("GET /ui/roles.mjs", s.asset)
+	mux.HandleFunc("GET /ui/timer-editor.mjs", s.asset)
 	mux.HandleFunc("GET /ui/assets/{name}", func(w http.ResponseWriter, r *http.Request) {
 		switch r.PathValue("name") {
 		case "roles.png", "pt-serif.ttf", "pt-sans.ttf", "pt-sans-bold.ttf", "setup-scene.webp", "setup-icons.svg":
@@ -431,22 +432,24 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type command struct {
-	GameID       string          `json:"gameId,omitempty"`
-	Context      string          `json:"context,omitempty"`
-	Action       string          `json:"action,omitempty"`
-	Target       int             `json:"target,omitempty"`
-	Type         string          `json:"type"`
-	CommandID    string          `json:"commandId"`
-	Config       json.RawMessage `json:"config,omitempty"`
-	Name         string          `json:"name,omitempty"`
-	ConnectionID string          `json:"connectionId,omitempty"`
-	Mode         string          `json:"mode,omitempty"`
-	Count        int             `json:"count,omitempty"`
-	Index        int             `json:"index,omitempty"`
-	Channel      string          `json:"channel,omitempty"`
-	Down         bool            `json:"down,omitempty"`
-	WindowID     uint64          `json:"windowId,omitempty"`
-	CueID        string          `json:"cueId,omitempty"`
+	GameID           string          `json:"gameId,omitempty"`
+	Context          string          `json:"context,omitempty"`
+	Action           string          `json:"action,omitempty"`
+	Target           int             `json:"target,omitempty"`
+	Type             string          `json:"type"`
+	CommandID        string          `json:"commandId"`
+	Config           json.RawMessage `json:"config,omitempty"`
+	Name             string          `json:"name,omitempty"`
+	ConnectionID     string          `json:"connectionId,omitempty"`
+	Mode             string          `json:"mode,omitempty"`
+	Count            int             `json:"count,omitempty"`
+	Index            int             `json:"index,omitempty"`
+	Channel          string          `json:"channel,omitempty"`
+	Down             bool            `json:"down,omitempty"`
+	WindowID         uint64          `json:"windowId,omitempty"`
+	CueID            string          `json:"cueId,omitempty"`
+	Timers           *config.Timers  `json:"timers,omitempty"`
+	ExpectedRevision uint64          `json:"expectedRevision,omitempty"`
 }
 
 func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
@@ -573,7 +576,7 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			err = s.lab.finishCue(ctx, req.CommandID, req.WindowID, req.CueID)
 		}
-	case "testName", "testSkip", "testPause", "testResume", "testAbort":
+	case "testName", "testSkip", "testPause", "testResume", "testAbort", "testAdjustTimers":
 		if s.lab == nil {
 			err = errors.New("тестовый стенд выключен")
 		} else if _, found, receiptErr := s.store.Receipt(ctx, req.GameID, req.CommandID); receiptErr != nil {
@@ -582,7 +585,7 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 			// A lost acknowledgement still succeeds after another game starts,
 			// even if its in-memory HTTP receipt has already been evicted.
 		} else {
-			kind := map[string]string{"testName": "name", "testSkip": "skip", "testPause": "pause", "testResume": "resume", "testAbort": "abort"}[req.Type]
+			kind := map[string]string{"testName": "name", "testSkip": "skip", "testPause": "pause", "testResume": "resume", "testAbort": "abort", "testAdjustTimers": "adjust_timers"}[req.Type]
 			err = s.lab.command(ctx, req, kind)
 		}
 	default:

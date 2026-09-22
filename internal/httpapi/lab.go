@@ -66,30 +66,37 @@ type labWindow struct {
 	RemainingMS int64                 `json:"remainingMs"`
 	DurationMS  int64                 `json:"durationMs"`
 }
+type labTimerSettings struct {
+	Base        config.Timers `json:"base"`
+	Effective   config.Timers `json:"effective"`
+	Revision    uint64        `json:"revision"`
+	Application string        `json:"application"`
+}
 type labView struct {
-	Context         string         `json:"context"`
-	CardRemainingMS int64          `json:"cardRemainingMs"`
-	CardDurationMS  int64          `json:"cardDurationMs"`
-	RoleCounts      map[string]int `json:"roleCounts"`
-	Active          bool           `json:"active"`
-	GameID          string         `json:"gameId,omitempty"`
-	Revision        uint64         `json:"revision"`
-	Phase           string         `json:"phase,omitempty"`
-	Execution       string         `json:"execution,omitempty"`
-	Day             int            `json:"day"`
-	Night           int            `json:"night"`
-	DealSeat        int            `json:"dealSeat"`
-	CardVisible     bool           `json:"cardVisible"`
-	CardRole        string         `json:"cardRole,omitempty"`
-	Players         []labPlayer    `json:"players"`
-	FinalRoles      map[int]string `json:"finalRoles,omitempty"`
-	Window          *labWindow     `json:"window,omitempty"`
-	Cue             *narration.Cue `json:"cue,omitempty"`
-	SoundCheck      narration.Clip `json:"soundCheck"`
-	PauseClip       narration.Clip `json:"pauseClip"`
-	ResumeClip      narration.Clip `json:"resumeClip"`
-	Outcome         string         `json:"outcome,omitempty"`
-	Fault           string         `json:"fault,omitempty"`
+	Context         string            `json:"context"`
+	CardRemainingMS int64             `json:"cardRemainingMs"`
+	CardDurationMS  int64             `json:"cardDurationMs"`
+	RoleCounts      map[string]int    `json:"roleCounts"`
+	Active          bool              `json:"active"`
+	GameID          string            `json:"gameId,omitempty"`
+	Revision        uint64            `json:"revision"`
+	Phase           string            `json:"phase,omitempty"`
+	Execution       string            `json:"execution,omitempty"`
+	Day             int               `json:"day"`
+	Night           int               `json:"night"`
+	DealSeat        int               `json:"dealSeat"`
+	CardVisible     bool              `json:"cardVisible"`
+	CardRole        string            `json:"cardRole,omitempty"`
+	Players         []labPlayer       `json:"players"`
+	FinalRoles      map[int]string    `json:"finalRoles,omitempty"`
+	Window          *labWindow        `json:"window,omitempty"`
+	Cue             *narration.Cue    `json:"cue,omitempty"`
+	SoundCheck      narration.Clip    `json:"soundCheck"`
+	PauseClip       narration.Clip    `json:"pauseClip"`
+	ResumeClip      narration.Clip    `json:"resumeClip"`
+	Outcome         string            `json:"outcome,omitempty"`
+	Fault           string            `json:"fault,omitempty"`
+	TimerSettings   *labTimerSettings `json:"timerSettings,omitempty"`
 }
 
 func newLab(ctx context.Context, store *storage.Store, registry *input.Registry) (*lab, error) {
@@ -222,6 +229,16 @@ func (l *lab) project() *labView {
 		return v
 	}
 	v.Context = l.contextToken()
+	if s.Phase != "GAME_OVER" {
+		effective := s.Config.Timers
+		if s.TimerOverrides != nil {
+			effective = *s.TimerOverrides
+		}
+		v.TimerSettings = &labTimerSettings{
+			Base: s.Config.Timers, Effective: effective, Revision: s.Revision,
+			Application: "Карточки используют новое время со следующего открытия; дневные этапы — с нового дневного плана; голосование и оправдания — с нового круга; ночные интервалы — со следующей ночи. Уже созданные этапы и остаток текущего таймера не меняются. Результаты, последнее слово и ответ камикадзе сохраняют таймеры той ночи или круга, к которым относятся.",
+		}
+	}
 	v.RoleCounts = map[string]int{}
 	v.CardDurationMS = s.RoleCardDurationMS()
 	if v.CardVisible {
@@ -322,6 +339,17 @@ func (l *lab) command(ctx context.Context, req command, kind string) error {
 		now = time.UnixMilli(w.DeadlineMS)
 	case "pause", "resume", "abort":
 		cmd.Kind = kind
+	case "adjust_timers":
+		if s.Execution != "PAUSED" || s.Phase == "GAME_OVER" {
+			return errors.New("таймеры можно менять только на паузе активной партии")
+		}
+		if req.ExpectedRevision != s.Revision {
+			return errors.New("состояние партии изменилось; обновите поправки таймеров")
+		}
+		if req.Timers == nil {
+			return errors.New("не переданы поправки таймеров")
+		}
+		cmd.Kind, cmd.Timers = kind, req.Timers
 	default:
 		return errors.New("неизвестная команда стенда")
 	}

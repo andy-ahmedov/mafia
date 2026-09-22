@@ -223,6 +223,26 @@
             </button></span
           >
         </div>
+        <section id="timer-amendments" class="surface timer-amendments" aria-labelledby="timer-amendment-title" hidden>
+          <h2 id="timer-amendment-title">Таймеры на паузе</h2>
+          <p id="timer-amendment-application" class="muted"></p>
+          <h3>Сохранённые поправки этой партии</h3>
+          <p id="timer-amendment-empty" class="muted">Поправок нет. Действуют исходные длительности.</p>
+          <ul id="timer-amendment-summary"></ul>
+          <p class="hint">Исходное значение → новое. Покажите изменения всем перед продолжением. Базовые правила и настройки следующей партии сохраняются отдельно.</p>
+          <details>
+            <summary>Изменить длительности</summary>
+            <form id="timer-amendment-form">
+              <p class="muted">Все значения — в секундах. Выключенные правила остаются выключенными.</p>
+              <div id="timer-amendment-fields" class="field-grid"></div>
+              <div class="actions">
+                <button id="timer-amendment-save" type="submit">Сохранить поправки</button>
+                <button id="timer-amendment-discard" type="button" class="secondary">Сбросить черновик</button>
+              </div>
+            </form>
+          </details>
+          <p id="timer-amendment-status" role="status" aria-live="polite"></p>
+        </section>
         <div
           id="lab-audio-status"
           class="audio-status"

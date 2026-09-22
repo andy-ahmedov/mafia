@@ -1,5 +1,6 @@
 import { AudioPlayer } from "./audio.mjs";
 import { GameUI } from "./game-ui.mjs";
+import { TimerEditor } from "./timer-editor.mjs";
 
 const $ = (selector) => document.querySelector(selector);
 let currentView;
@@ -27,6 +28,7 @@ const controlCommands = new Set([
   "testPause",
   "testResume",
   "testAbort",
+  "testAdjustTimers",
 ]);
 function controlAddress() {
   const lab = currentView?.lab;
@@ -67,6 +69,7 @@ function requireSessionRecovery() {
   resumeAddress = undefined;
   lastLabContext = "";
   gameUI.render(null, null);
+  timerEditor.render(null);
   gameUI.cache.clear();
   for (const id of ["lab", "device-list", "edge-list"]) $("#" + id).replaceChildren();
   for (const panel of document.querySelectorAll("main > .panel")) {
@@ -141,6 +144,7 @@ const voice = new AudioPlayer({
     if (cue.preview) {
       if (cue.purpose === "resume") {
         if (document.hidden || currentView?.lab?.execution !== "PAUSED") return;
+        if (!timerEditor.canResume()) return;
         $("#lab-audio-status").textContent = "Продолжаем партию…";
         try {
           await command("testResume", resumeAddress);
@@ -631,8 +635,23 @@ const gameUI = new GameUI({
   },
   notice,
 });
+const timerEditor = new TimerEditor({
+  send: command,
+  refresh: async () => {
+    const response = await api("/api/view");
+    if (!response.ok) throw new Error("Не удалось обновить поправки таймеров.");
+    receive(await response.json());
+  },
+  onEdit: () => {
+    if (voice.active?.preview && voice.active.purpose === "resume") {
+      voice.stop();
+      $("#lab-audio-status").textContent = "Таймеры изменены. Сохраните поправки и нажмите «Продолжить» снова.";
+    }
+  },
+});
 function renderLab(lab) {
   $("#lab-tab").hidden = !lab;
+  timerEditor.render(lab, currentView.fields);
   if (!lab) {
     voice.stop();
     return;
@@ -931,6 +950,7 @@ function initControls() {
     }
   });
   bind("#lab-resume", "click", () => {
+    if (!timerEditor.canResume()) return;
     if (currentView?.lab?.resumeClip) {
       if (voice.active?.preview && voice.active.purpose === "resume") return;
       // Keep the address selected before narration, even if the view changes

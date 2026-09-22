@@ -27,8 +27,13 @@ type labHTTPFixture struct {
 
 func newLabHTTPFixture(t *testing.T) *labHTTPFixture {
 	t.Helper()
+	return newLabHTTPFixtureAt(t, filepath.Join(t.TempDir(), "lab.sqlite"))
+}
+
+func newLabHTTPFixtureAt(t *testing.T, path string) *labHTTPFixture {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	store, err := storage.Open(filepath.Join(t.TempDir(), "lab.sqlite"))
+	store, err := storage.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,14 +202,19 @@ func TestControlReplayAfterCacheEvictionAndNewGame(t *testing.T) {
 // Reach real active windows without sleeping through narration and the opening barrier.
 func startVotingGame(t *testing.T, f *labHTTPFixture) {
 	t.Helper()
-	l := f.s.lab
-	ctx := context.Background()
 	c := config.Presets()["Домашняя, 5"]
 	c.Start.MafiaIntroduction = false
 	c.Day.DiscussionEnabled = false
 	c.Defense.Enabled = false
 	c.Voting.CandidateSource = "all_alive"
 	c.Voting.InputMode = "simultaneous"
+	startDealtLabGame(t, f, c)
+}
+
+func startDealtLabGame(t *testing.T, f *labHTTPFixture, c config.GameConfig) {
+	t.Helper()
+	l := f.s.lab
+	ctx := context.Background()
 	if err := l.start(ctx, c, "create-voting-game"); err != nil {
 		t.Fatal(err)
 	}

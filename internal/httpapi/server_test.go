@@ -62,6 +62,7 @@ func TestLocalSessionAndSettingsAPI(t *testing.T) {
 	// Preparation assets must be served as their actual types: the browser
 	// rejects the index-page fallback for stylesheets and SVG icons.
 	for _, asset := range []struct{ path, contentType string }{
+		{"ui/timer-editor.mjs", "text/javascript"},
 		{"ui/setup.css", "text/css"},
 		{"ui/rules.css", "text/css"},
 		{"ui/assets/setup-icons.svg", "image/svg+xml"},

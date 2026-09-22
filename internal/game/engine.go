@@ -577,7 +577,7 @@ func Apply(previous State, cmd Command, now time.Time) (State, error) {
 			if w.Kind == "night_result" {
 				w.RemainingMS = w.DurationMS
 			}
-			if w.Kind == "night_action" || w.Kind == "night_result" || w.Kind == "role_sleep" { // an extra neutral sleep precedes a repeated private announcement
+			if w.Kind == "intro" || w.Kind == "night_action" || w.Kind == "night_result" || w.Kind == "role_sleep" { // an extra neutral sleep precedes a repeated private announcement
 				s.ResumePlan = s.Plan
 				s.ResumeIndex = s.PlanIndex
 				s.ResumeStage = s.Stage

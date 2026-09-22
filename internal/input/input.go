@@ -147,6 +147,7 @@ type deviceState struct {
 	reports      map[byte]*reportState
 	stable       map[string]bool
 	pending      map[string]pending
+	releases     map[string]time.Time
 	neutralSince time.Time
 	armedAt      time.Time
 	contextSince time.Time
@@ -165,7 +166,7 @@ func NewTracker(debounce, barrier time.Duration) *Tracker {
 	return &Tracker{devices: map[string]*deviceState{}, debounce: debounce, barrier: barrier}
 }
 func (t *Tracker) Add(id string) {
-	t.devices[id] = &deviceState{reports: map[byte]*reportState{}, stable: map[string]bool{}, pending: map[string]pending{}}
+	t.devices[id] = &deviceState{reports: map[byte]*reportState{}, stable: map[string]bool{}, pending: map[string]pending{}, releases: map[string]time.Time{}}
 }
 func (t *Tracker) Remove(id string) { delete(t.devices, id) }
 func (t *Tracker) CurrentPressed(id string) []string {
@@ -217,6 +218,8 @@ func (t *Tracker) Apply(id string, reportID byte, pressed []string, now time.Tim
 	// Readiness belongs to capture time, not the later delivery/tick time. A
 	// queued press that preceded the release barrier must not become actionable.
 	d.arm(now, t.barrier)
+	// A stable release can finish between reports without requiring a timer tick.
+	d.settleReleases(now)
 	set := map[string]bool{}
 	for _, c := range pressed {
 		set[c] = true
@@ -244,8 +247,10 @@ func (t *Tracker) Apply(id string, reportID byte, pressed []string, now time.Tim
 		}
 	}
 	for c := range d.stable {
-		if !current[c] {
-			delete(d.stable, c)
+		if current[c] {
+			delete(d.releases, c)
+		} else if _, releasing := d.releases[c]; !releasing {
+			d.releases[c] = now.Add(t.debounce)
 		}
 	}
 	if !d.contextSince.IsZero() && !now.After(d.contextSince) {
@@ -285,6 +290,7 @@ func (t *Tracker) Tick(id string, now time.Time) []Edge {
 		return nil
 	}
 	d.arm(now, t.barrier)
+	d.settleReleases(now)
 	var channels []string
 	for c, p := range d.pending {
 		if !now.Before(p.due) {
@@ -300,6 +306,15 @@ func (t *Tracker) Tick(id string, now time.Time) []Edge {
 		result = append(result, Edge{ConnectionID: id, Channel: c, Sequence: d.sequence, At: now})
 	}
 	return result
+}
+
+func (d *deviceState) settleReleases(now time.Time) {
+	for channel, due := range d.releases {
+		if !now.Before(due) {
+			delete(d.stable, channel)
+			delete(d.releases, channel)
+		}
+	}
 }
 
 func (d *deviceState) arm(now time.Time, barrier time.Duration) {

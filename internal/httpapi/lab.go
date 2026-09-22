@@ -114,6 +114,18 @@ func newLab(ctx context.Context, store *storage.Store, registry *input.Registry)
 
 func (l *lab) close() { l.cancel() }
 
+// Explicit ownership transfer also applies before the first SSE connection
+// and between replacement streams. It cannot depend on a stream generation.
+func (l *lab) releaseScreen(ctx context.Context) error {
+	l.actionMu.Lock()
+	defer l.actionMu.Unlock()
+	l.mu.Lock()
+	l.screenConnected = false
+	l.lastHeartbeat = time.Time{}
+	l.mu.Unlock()
+	return l.pauseForScreen(ctx, time.Now())
+}
+
 // A stream owns its heartbeat generation. Delayed messages from an older
 // stream cannot make its replacement healthy or interrupt it.
 func (l *lab) screenConnection(ctx context.Context, id uint64, connected bool) error {

@@ -30,6 +30,13 @@
     <main>
       <p id="stage" class="sr-only"></p>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <section id="session-recovery" class="card session-recovery" aria-labelledby="session-recovery-title" hidden>
+        <h1 id="session-recovery-title" tabindex="-1">Управление приложением</h1>
+        <p>Приложением управляет одна вкладка. Если прежняя вкладка потеряна или вы хотите заменить её, передайте управление сюда.</p>
+        <p>Текущая партия будет поставлена на паузу. Сохранённые решения останутся, прежняя вкладка потеряет доступ. Продолжить партию можно будет отдельной кнопкой.</p>
+        <button id="recover-control" type="button">Передать управление этой вкладке</button>
+        <p id="session-recovery-status" role="status" aria-live="polite"></p>
+      </section>
       <section id="devices" class="panel">
         <div class="devices-hero">
           <div class="setup-intro">

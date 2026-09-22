@@ -9,6 +9,10 @@ let draftVersion = 0;
 let configCommandQueue = Promise.resolve();
 let lastConfigRevision = -1;
 let tabToken = sessionStorage.getItem("mafia-tab-token") || "";
+let bootstrapToken = "";
+let sessionBlocked = false;
+let heartbeatTimer;
+let streamController;
 let lastLabContext = "";
 let eventStreamID = 0;
 let eventStreamConnected = false;
@@ -32,11 +36,74 @@ function controlAddress() {
     windowId: lab?.window?.id || 0,
   };
 }
-function api(path, options = {}) {
-  return fetch(path, {
+async function api(path, options = {}) {
+  if (sessionBlocked) throw new Error("Эта вкладка не управляет приложением.");
+  const response = await fetch(path, {
     ...options,
     headers: { ...options.headers, "X-Mafia-Tab": tabToken },
   });
+  if (response.status === 401) requireSessionRecovery();
+  if (sessionBlocked) throw new Error("Эта вкладка не управляет приложением.");
+  return response;
+}
+
+function requireSessionRecovery() {
+  if (sessionBlocked) return;
+  const wasOwner = !!currentView;
+  sessionBlocked = true;
+  clearInterval(heartbeatTimer);
+  streamController?.abort();
+  eventStreamConnected = false;
+  eventStreamID = 0;
+  lastEventActivity = 0;
+  tabToken = "";
+  sessionStorage.removeItem("mafia-tab-token");
+  voice.stop();
+  simulatedKeys.clear();
+  currentView = undefined;
+  draft = undefined;
+  dirty = false;
+  draftVersion++;
+  resumeAddress = undefined;
+  lastLabContext = "";
+  gameUI.render(null, null);
+  gameUI.cache.clear();
+  for (const id of ["lab", "device-list", "edge-list"]) $("#" + id).replaceChildren();
+  for (const panel of document.querySelectorAll("main > .panel")) {
+    panel.hidden = true;
+    panel.inert = true;
+  }
+  for (const control of document.querySelectorAll("[data-tab], #shutdown")) control.disabled = true;
+  $("#session-recovery").hidden = false;
+  document.body.dataset.page = "recovery";
+  $("#notice").textContent = wasOwner
+    ? "Управление передано другой вкладке. Игровые данные здесь очищены."
+    : "Нет управляющей сессии в этой вкладке.";
+  $("#session-recovery-title").focus();
+}
+
+async function recoverSession() {
+  if (!confirm("Передать управление этой вкладке? Текущая партия будет поставлена на паузу, а прежняя вкладка потеряет доступ.")) return;
+  const button = $("#recover-control");
+  button.disabled = true;
+  $("#session-recovery-status").textContent = "Передаём управление…";
+  try {
+    const response = await fetch("/api/session/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bootstrapToken ? { token: bootstrapToken } : {}),
+    });
+    if (!response.ok) throw new Error((await response.text()).trim());
+    tabToken = (await response.json()).tabToken;
+    sessionStorage.setItem("mafia-tab-token", tabToken);
+    bootstrapToken = "";
+    history.replaceState(null, "", location.pathname + location.search);
+    // Start once in a fresh document; do not duplicate controls or timers.
+    location.reload();
+  } catch (error) {
+    $("#session-recovery-status").textContent = `Передача не выполнена: ${error.message}. Если приложение было перезапущено, откройте новую ссылку запуска.`;
+    button.disabled = false;
+  }
 }
 
 function heartbeat(
@@ -53,6 +120,7 @@ function heartbeat(
 }
 
 function screenUnavailable() {
+  if (sessionBlocked) return;
   releaseSimulatedKeys();
   voice.stop();
   gameUI.connection(true);
@@ -63,10 +131,12 @@ function screenUnavailable() {
 }
 
 function notice(message) {
+  if (sessionBlocked) return;
   $("#notice").textContent = message;
 }
 const voice = new AudioPlayer({
   onFinished: async (cue) => {
+    if (sessionBlocked) return;
     $("#lab-audio-status").classList.remove("error");
     if (cue.preview) {
       if (cue.purpose === "resume") {
@@ -97,6 +167,7 @@ const voice = new AudioPlayer({
     }
   },
   onError: (error, cue) => {
+    if (sessionBlocked) return;
     $("#lab-audio-status").classList.add("error");
     $("#lab-audio-status").textContent =
       `Ошибка звука: ${error.message}. Партия не продолжится до успешного воспроизведения.`;
@@ -157,7 +228,9 @@ function command(type, detail = {}, options = {}) {
       error.issues = detail?.issues;
       throw error;
     }
-    return response.json();
+    const result = await response.json();
+    if (sessionBlocked) throw new Error("Эта вкладка не управляет приложением.");
+    return result;
   });
 }
 function bind(id, event, callback) {
@@ -569,6 +642,7 @@ function renderLab(lab) {
 }
 
 function receive(view) {
+  if (sessionBlocked) return;
   // SSE and explicit refresh requests may finish out of order. An older
   // snapshot must never interrupt narration or resurrect an earlier phase.
   if (
@@ -928,20 +1002,27 @@ async function tap(
   }
 }
 async function start() {
+  bind("#recover-control", "click", recoverSession);
   initControls();
   const bootstrap = location.hash.slice(1);
   // The server issues 32 random bytes as lowercase hex; navigation anchors
   // are not credentials and must reuse the existing tab session.
   if (/^[0-9a-f]{64}$/.test(bootstrap)) {
+    bootstrapToken = bootstrap;
     const response = await fetch("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: bootstrap }),
     });
+    if (response.status === 409) {
+      requireSessionRecovery();
+      return;
+    }
     history.replaceState(null, "", location.pathname);
     if (!response.ok) throw new Error((await response.text()).trim());
     tabToken = (await response.json()).tabToken;
     sessionStorage.setItem("mafia-tab-token", tabToken);
+    bootstrapToken = "";
   }
   const response = await api("/api/view");
   if (!response.ok)
@@ -957,7 +1038,7 @@ async function start() {
     $("#lab-tab").click();
   }
   streamEvents();
-  setInterval(() => {
+  heartbeatTimer = setInterval(() => {
     if (eventStreamConnected && Date.now() - lastEventActivity > 3000)
       screenUnavailable();
     heartbeat().catch(() => {});
@@ -969,16 +1050,18 @@ async function start() {
   });
 }
 async function streamEvents() {
-  for (;;) {
+  while (!sessionBlocked) {
     try {
-      const response = await api("/api/events");
+      streamController = new AbortController();
+      const response = await api("/api/events", { signal: streamController.signal });
       if (!response.ok) throw new Error(`SSE: ${response.status}`);
       eventStreamID = Number(response.headers.get("X-Mafia-Stream"));
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      for (;;) {
+      while (!sessionBlocked) {
         const { value, done } = await reader.read();
+        if (sessionBlocked) return;
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         let cut;
@@ -997,10 +1080,12 @@ async function streamEvents() {
           if (line) receive(JSON.parse(line.slice(6)));
         }
       }
+      if (sessionBlocked) return;
       screenUnavailable();
       connectionNotice = "Соединение с приложением прервано. Переподключение…";
       notice(connectionNotice);
     } catch (error) {
+      if (sessionBlocked) return;
       screenUnavailable();
       connectionNotice = `Соединение: ${error.message}. Повтор…`;
       notice(connectionNotice);

@@ -24,7 +24,10 @@ import (
 )
 
 type Server struct {
-	mu             sync.Mutex
+	mu sync.Mutex
+	// Ownership changes wait for authenticated requests and stream writes.
+	// Authentication and its effect must belong to the same owner.
+	ownerMu        sync.RWMutex
 	commandsMu     sync.Mutex
 	store          *storage.Store
 	registry       *input.Registry
@@ -38,6 +41,7 @@ type Server struct {
 	tabToken       string
 	streamActive   bool
 	streamID       uint64
+	ownerChanged   chan struct{}
 	shutdownEvents chan struct{}
 	closeOnce      sync.Once
 	host           string
@@ -68,7 +72,7 @@ func New(ctx context.Context, store *storage.Store, registry *input.Registry, si
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{store: store, registry: registry, simulator: sim, inputMode: mode, config: c, bootstrap: boot, host: l.Addr().String(), shutdown: shutdown, listener: l, receipts: map[string]json.RawMessage{}, shutdownEvents: make(chan struct{})}
+	s := &Server{store: store, registry: registry, simulator: sim, inputMode: mode, config: c, bootstrap: boot, host: l.Addr().String(), shutdown: shutdown, listener: l, receipts: map[string]json.RawMessage{}, shutdownEvents: make(chan struct{}), ownerChanged: make(chan struct{})}
 	if sim != nil {
 		s.lab, err = newLab(ctx, store, registry)
 		if err != nil {
@@ -76,7 +80,7 @@ func New(ctx context.Context, store *storage.Store, registry *input.Registry, si
 			return nil, err
 		}
 	}
-	s.http = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
+	s.http = &http.Server{Handler: s.handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second}
 	return s, nil
 }
 func (s *Server) BrowserURL() string { return "http://" + s.host + "/#" + s.bootstrap }
@@ -124,6 +128,7 @@ func (s *Server) handler() http.Handler {
 	})
 	mux.HandleFunc("GET /ui/audio/{name}", s.audioAsset)
 	mux.HandleFunc("POST /api/session", s.sessionHandler)
+	mux.HandleFunc("POST /api/session/recover", s.recoverSessionHandler)
 	mux.HandleFunc("GET /api/view", s.viewHandler)
 	mux.HandleFunc("GET /api/events", s.eventsHandler)
 	mux.HandleFunc("POST /api/commands", s.commandsHandler)
@@ -222,6 +227,8 @@ func (s *Server) sessionHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 400)
 		return
 	}
+	s.ownerMu.Lock()
+	defer s.ownerMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if req.Token != s.bootstrap {
@@ -300,6 +307,8 @@ func (s *Server) view(ctx context.Context) (view, error) {
 	return v, nil
 }
 func (s *Server) viewHandler(w http.ResponseWriter, r *http.Request) {
+	s.ownerMu.RLock()
+	defer s.ownerMu.RUnlock()
 	if !s.requireSession(w, r) {
 		return
 	}
@@ -311,23 +320,36 @@ func (s *Server) viewHandler(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, 200, v)
 }
 func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
+	s.ownerMu.RLock()
 	if !s.requireSession(w, r) {
+		s.ownerMu.RUnlock()
 		return
 	}
 	s.mu.Lock()
 	if s.streamActive {
 		s.mu.Unlock()
+		s.ownerMu.RUnlock()
 		http.Error(w, "управляющий поток уже открыт", 409)
 		return
 	}
 	s.streamActive = true
 	s.streamID++
 	streamID := s.streamID
+	ownerChanged := s.ownerChanged
 	s.mu.Unlock()
 	if s.lab != nil {
 		_ = s.lab.screenConnection(r.Context(), streamID, true)
 	}
+	s.ownerMu.RUnlock()
 	defer func() {
+		s.ownerMu.RLock()
+		defer s.ownerMu.RUnlock()
+		s.mu.Lock()
+		current := s.streamID == streamID
+		s.mu.Unlock()
+		if !current {
+			return
+		}
 		// Persist the pause before admitting a replacement stream. The old
 		// request is already cancelled, but its safety action still belongs to Go.
 		if s.lab != nil {
@@ -354,6 +376,15 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 	lastLab := "initial"
 	lastHeartbeat := time.Now()
 	for {
+		// A completed transfer cannot be followed by a private write from the
+		// revoked stream, including a view assembled before the transfer.
+		s.ownerMu.RLock()
+		if !s.authorized(r) {
+			s.ownerMu.RUnlock()
+			return
+		}
+		// Bound slow clients so they cannot prevent an explicit transfer.
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(5 * time.Second))
 		s.mu.Lock()
 		configRev := s.configRevision
 		s.mu.Unlock()
@@ -365,10 +396,12 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 		if configRev != lastConfig || inputRev != lastInput || labStamp != lastLab {
 			v, err := s.view(r.Context())
 			if err != nil {
+				s.ownerMu.RUnlock()
 				return
 			}
 			data, _ := json.Marshal(v)
 			if _, err = fmt.Fprintf(w, "data: %s\n\n", data); err != nil {
+				s.ownerMu.RUnlock()
 				return
 			}
 			f.Flush()
@@ -378,12 +411,16 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 			lastHeartbeat = time.Now()
 		} else if time.Since(lastHeartbeat) >= time.Second {
 			if _, err := io.WriteString(w, ": heartbeat\n\n"); err != nil {
+				s.ownerMu.RUnlock()
 				return
 			}
 			f.Flush()
 			lastHeartbeat = time.Now()
 		}
+		s.ownerMu.RUnlock()
 		select {
+		case <-ownerChanged:
+			return
 		case <-s.shutdownEvents:
 			return
 		case <-r.Context().Done():
@@ -423,6 +460,13 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(req.CommandID) < 8 || len(req.CommandID) > 100 {
 		http.Error(w, "invalid commandId", 400)
+		return
+	}
+	// Reading a stalled request body must not block transfer. Recheck its
+	// owner after decoding, then serialize authentication with the effect.
+	s.ownerMu.RLock()
+	defer s.ownerMu.RUnlock()
+	if !s.requireSession(w, r) {
 		return
 	}
 	// Once authenticated and decoded, a command belongs to the server. A tab
@@ -574,6 +618,11 @@ func (s *Server) heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 400)
 		return
 	}
+	s.ownerMu.RLock()
+	defer s.ownerMu.RUnlock()
+	if !s.requireSession(w, r) {
+		return
+	}
 	if s.lab != nil {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 		defer cancel()
@@ -585,6 +634,8 @@ func (s *Server) heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, 200, map[string]bool{"ok": true})
 }
 func (s *Server) shutdownHandler(w http.ResponseWriter, r *http.Request) {
+	s.ownerMu.RLock()
+	defer s.ownerMu.RUnlock()
 	if !s.requireSession(w, r) {
 		return
 	}

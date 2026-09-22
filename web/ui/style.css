@@ -1502,3 +1502,18 @@ footer span {
   color: var(--gold);
   font-size: 14px;
 }
+.session-recovery {
+  max-width: 680px;
+  margin: 32px auto;
+  padding: clamp(20px, 4vw, 40px);
+}
+.session-recovery h1 {
+  font-size: clamp(26px, 4vw, 36px);
+}
+.session-recovery p {
+  line-height: 1.6;
+}
+.session-recovery button {
+  max-width: 100%;
+  white-space: normal;
+}

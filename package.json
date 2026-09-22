@@ -1,0 +1,16 @@
+{
+  "name": "mafia-host-checks",
+  "private": true,
+  "description": "Development checks for the offline Go application",
+  "engines": {
+    "node": ">=24.21.0"
+  },
+  "scripts": {
+    "test": "node --test web/ui/*.test.mjs",
+    "test:ui": "node scripts/check_setup_ui.mjs && node scripts/check_session_ui.mjs && node scripts/check_ui.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

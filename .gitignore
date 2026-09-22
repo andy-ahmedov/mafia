@@ -1,5 +1,6 @@
 /mafia-host.exe
 /dist/
+/node_modules/
 /.venv-voice/
 /v5_5_ru.pt
 *.sqlite

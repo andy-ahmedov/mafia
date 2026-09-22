@@ -74,13 +74,29 @@ go run ./cmd/mafia-host
 
 ## Проверки
 
+Полный воспроизводимый прогон для Linux использует Go из `go.mod`, Node.js из [.node-version](.node-version) и Playwright из `package-lock.json`. Для race detector нужен C-компилятор. Node.js, npm, Playwright и C-компилятор нужны разработчику; собранная игра их не требует.
+
+После установки Go и Node в чистом checkout:
+
+```sh
+npm ci
+npx --no-install playwright install --with-deps chromium
+npm run check
+```
+
+Установка браузера добавляет необходимые системные библиотеки и на Linux может потребовать `sudo`. Полный прогон проверяет модули, Go tests/vet/race, Windows amd64 сборку, известные уязвимости для Linux/Windows, синтаксис JS, Node-тесты и все три браузерные приёмки. Сканер закреплён на `govulncheck v1.8.0`; его база обновляется, поэтому новый advisory может изменить результат следующего запуска. Установка зависимостей и сканирование требуют сети; проведение игры остаётся офлайн.
+
+[GitHub Actions](.github/workflows/check.yml) выполняет ту же команду на Ubuntu 24.04 при push, pull request и ручном запуске. Go/Node, Playwright с соответствующим Chromium и ревизии Actions закреплены. Скриншоты сохраняются в артефакте `browser-screenshots` на семь дней. Добавление workflow не означает выполненный удалённый прогон: его первый запуск произойдёт после отправки коммита на GitHub.
+
+Отдельные быстрые проверки:
+
 ```sh
 go test ./...
 go vet ./...
 go test -race ./...
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o mafia-host.exe ./cmd/mafia-host
 node --check web/ui/app.js
-node --test web/ui/audio.test.mjs web/ui/game-ui.test.mjs
+npm test
 ```
 
 Ограниченный fuzz-прогон ссылок и индексов сохранённой партии:
@@ -89,17 +105,17 @@ node --test web/ui/audio.test.mjs web/ui/game-ui.test.mjs
 go test ./internal/game -run '^$' -fuzz '^FuzzSnapshotReferences$' -fuzztime=60s -parallel=2
 ```
 
-Необязательная браузерная приёмка использует установленный Playwright. Node.js нужен только разработчику для проверок, не для сборки и запуска игры. Скрипт сам запускает изолированный тестовый сервер с временной базой:
+Все браузерные сценарии отдельно от Go-проверок:
 
 ```sh
-MAFIA_PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs \
-MAFIA_CHROME=/absolute/path/to/chrome \
-node scripts/check_ui.mjs
+npm run test:ui
 ```
 
-Если `playwright` доступен обычным Node-разрешением модулей и его браузер установлен, переменные можно опустить. Скриншоты сохраняются в `dist/ui-review`. Прогон использует реальные записи через браузерный плеер; это не проверка слышимости для людей.
+Каждый скрипт запускает изолированный Go-сервер с временной базой и завершает его при успехе или ошибке. Стандартный прогон использует установленный по lockfile Playwright и его Chromium, без `MAFIA_PLAYWRIGHT_MODULE`/`MAFIA_CHROME`. Эти переменные остаются необязательной подменой инструмента/браузера для локальной диагностики; результат такой подмены не относится к закреплённому окружению CI.
 
-Отдельная приёмка страниц подготовки запускается с теми же переменными:
+Игровая приёмка запускается через `node scripts/check_ui.mjs`; скриншоты сохраняются в `dist/ui-review`. Прогон использует реальные записи через браузерный плеер; это не проверка слышимости для людей.
+
+Отдельная приёмка страниц подготовки:
 
 ```sh
 node scripts/check_setup_ui.mjs
@@ -107,7 +123,7 @@ node scripts/check_setup_ui.mjs
 
 Она проверяет калибровку, редактор правил, сохранение, пресеты, JSON и блокировку настроек во время партии, а также одинаковый фон трёх вкладок при переключении и прокрутке и общую палитру кнопок и полей. Скриншоты для сравнения с референсами сохраняются в `dist/setup-ui-review`.
 
-Передача управления между вкладками проверяется отдельно с теми же переменными:
+Передача управления между вкладками проверяется отдельно:
 
 ```sh
 node scripts/check_session_ui.mjs

@@ -10,7 +10,7 @@ const work = await mkdtemp(path.join(tmpdir(), "mafia-session-ui-"));
 const out = process.env.MAFIA_UI_OUTPUT || "dist/session-ui-review";
 const urlFile = path.join(work, "url");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let fixture, browser, owner, replacement;
+let fixture, browser, owner, replacement, fixtureError;
 let fixtureLog = "";
 const errors = [];
 const external = [];
@@ -24,8 +24,9 @@ async function view(page) {
   });
 }
 
-async function until(check, label) {
-  for (let attempt = 0; attempt < 150; attempt++) {
+async function until(check, label, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
     if (await check()) return;
     await wait(100);
   }
@@ -41,11 +42,16 @@ try {
   });
   fixture.stdout.on("data", (data) => (fixtureLog += data));
   fixture.stderr.on("data", (data) => (fixtureLog += data));
+  fixture.on("error", (error) => { fixtureError = error; });
   let url;
   await until(async () => {
     try { url = (await readFile(urlFile, "utf8")).trim(); return !!url; }
-    catch { if (fixture.exitCode !== null) throw new Error(fixtureLog); return false; }
-  }, "fixture startup");
+    catch {
+      if (fixtureError) throw fixtureError;
+      if (fixture.exitCode !== null || fixture.signalCode !== null) throw new Error(fixtureLog || "Browser fixture exited before startup");
+      return false;
+    }
+  }, "fixture startup", 120000);
   browser = await chromium.launch({
     headless: true,
     ...(process.env.MAFIA_CHROME ? { executablePath: process.env.MAFIA_CHROME } : {}),
@@ -180,8 +186,9 @@ try {
 } finally {
   if (replacement || owner) await (replacement || owner).evaluate(() => fetch("/api/shutdown", {
     method: "POST", headers: { "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") || "" },
+    signal: AbortSignal.timeout(1500),
   })).catch(() => {});
-  if (browser) await browser.close();
+  if (browser) await browser.close().catch(() => {});
   if (fixture?.pid) {
     try { process.platform === "win32" ? fixture.kill("SIGTERM") : process.kill(-fixture.pid, "SIGTERM"); }
     catch (error) { if (error.code !== "ESRCH") throw error; }

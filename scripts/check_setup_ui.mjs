@@ -14,6 +14,7 @@ const out = process.env.MAFIA_UI_OUTPUT || "dist/setup-ui-review";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const urlFile = path.join(work, "url");
 let fixture;
+let fixtureError;
 let fixtureLog = "";
 let browser;
 let page;
@@ -216,13 +217,14 @@ try {
   });
   fixture.stdout.on("data", (data) => (fixtureLog += data));
   fixture.stderr.on("data", (data) => (fixtureLog += data));
-  fixture.on("error", (error) => (fixtureLog += error.message));
-  for (let attempt = 0; attempt < 300; attempt++) {
+  fixture.on("error", (error) => { fixtureError = error; });
+  for (let attempt = 0; attempt < 1200; attempt++) {
     try {
       url = (await readFile(urlFile, "utf8")).trim();
       break;
     } catch {
-      if (fixture.exitCode !== null) break;
+      if (fixtureError) throw fixtureError;
+      if (fixture.exitCode !== null || fixture.signalCode !== null) break;
       await wait(100);
     }
   }
@@ -665,11 +667,11 @@ try {
     await page.evaluate(() => fetch("/api/shutdown", {
       method: "POST",
       headers: { "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") },
+      signal: AbortSignal.timeout(1500),
     })).catch(() => {});
   }
   if (browser) await browser.close().catch(() => {});
   if (fixture?.pid) {
-    await wait(300);
     try {
       if (process.platform === "win32") fixture.kill("SIGTERM");
       else process.kill(-fixture.pid, "SIGTERM");

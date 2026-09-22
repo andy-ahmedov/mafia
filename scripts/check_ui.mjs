@@ -1,6 +1,6 @@
 // Optional browser acceptance: MAFIA_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/check_ui.mjs
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -9,102 +9,14 @@ const { chromium } = await import(
 );
 const work = await mkdtemp(path.join(tmpdir(), "mafia-ui-"));
 const urlFile = path.join(work, "url");
-const fixture = spawn(
-  "go",
-  [
-    "test",
-    "./internal/httpapi",
-    "-run",
-    "^TestBrowserHarness$",
-    "-count=1",
-    "-v",
-  ],
-  {
-    env: { ...process.env, MAFIA_BROWSER_URL_FILE: urlFile },
-    stdio: ["ignore", "pipe", "pipe"],
-  },
-);
+let fixture, browser, page, fixtureError;
 let fixtureLog = "";
-fixture.stdout.on("data", (b) => (fixtureLog += b));
-fixture.stderr.on("data", (b) => (fixtureLog += b));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let url;
-for (let i = 0; i < 200; i++) {
-  try {
-    url = (await readFile(urlFile, "utf8")).trim();
-    break;
-  } catch {
-    await wait(100);
-  }
-}
-if (!url) throw new Error(fixtureLog || "Browser fixture did not start");
-const browser = await chromium.launch({
-  headless: true,
-  ...(process.env.MAFIA_CHROME
-    ? { executablePath: process.env.MAFIA_CHROME }
-    : {}),
-  args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
-});
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-page.setDefaultTimeout(12000);
-// Fail only the event transport. Views, commands, heartbeat and real audio keep
-// using the server; reloading the page reinstalls this controlled fault hook.
-await page.addInitScript(() => {
-  const nativeFetch = window.fetch.bind(window);
-  let controller;
-  let disconnected = false;
-  window.__mafiaSSEFault = {
-    disconnect() {
-      disconnected = true;
-      controller?.abort();
-    },
-    restore() {
-      disconnected = false;
-    },
-  };
-  window.fetch = (input, options = {}) => {
-    const url = new URL(input instanceof Request ? input.url : input, location.href);
-    if (url.pathname !== "/api/events") return nativeFetch(input, options);
-    if (disconnected)
-      return Promise.reject(new TypeError("Acceptance test: SSE transport disconnected"));
-    controller = new AbortController();
-    const originalSignal = options.signal || (input instanceof Request ? input.signal : null);
-    return nativeFetch(input, {
-      ...options,
-      signal: originalSignal
-        ? AbortSignal.any([originalSignal, controller.signal])
-        : controller.signal,
-    });
-  };
-});
 const errors = [];
 const network = [];
 let successfulHeartbeats = 0;
-page.on("response", async (r) => {
-  if (r.url().endsWith("/api/heartbeat") && r.status() === 200)
-    successfulHeartbeats++;
-  if (r.url().includes("/api/") && r.status() >= 400) {
-    const request = r.request().postDataJSON() || {};
-    console.log("HTTP", r.status(), JSON.stringify({
-      path: new URL(r.url()).pathname,
-      type: request.type,
-      gameId: request.gameId,
-      context: request.context,
-      windowId: request.windowId,
-    }), await r.text().catch(() => ""));
-  }
-});
-page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => {
-  if (m.type() === "error" && !m.text().includes("favicon"))
-    errors.push(m.text());
-});
-page.on("request", (r) => {
-  if (!r.url().startsWith(new URL(url).origin)) network.push(r.url());
-});
-page.on("dialog", (d) => d.accept());
 const out = process.env.MAFIA_UI_OUTPUT || "dist/ui-review";
-await mkdir(out, { recursive: true });
 async function view() {
   return page.evaluate(async () => {
     const r = await fetch("/api/view", {
@@ -341,6 +253,99 @@ async function checkSSEPause() {
   await abortTestGame("SSE regression game aborted");
 }
 try {
+  await mkdir(out, { recursive: true });
+  fixture = spawn(
+    "go",
+    [
+      "test",
+      "./internal/httpapi",
+      "-run",
+      "^TestBrowserHarness$",
+      "-count=1",
+      "-v",
+    ],
+    {
+      env: { ...process.env, MAFIA_BROWSER_URL_FILE: urlFile },
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: process.platform !== "win32",
+    },
+  );
+  fixture.stdout.on("data", (b) => (fixtureLog += b));
+  fixture.stderr.on("data", (b) => (fixtureLog += b));
+  fixture.on("error", (error) => { fixtureError = error; });
+  for (let i = 0; i < 1200; i++) {
+    try {
+      url = (await readFile(urlFile, "utf8")).trim();
+      break;
+    } catch {
+      if (fixtureError) throw fixtureError;
+      if (fixture.exitCode !== null || fixture.signalCode !== null) break;
+      await wait(100);
+    }
+  }
+  if (!url) throw new Error(fixtureLog || "Browser fixture did not start");
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.MAFIA_CHROME
+      ? { executablePath: process.env.MAFIA_CHROME }
+      : {}),
+    args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
+  });
+  page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.setDefaultTimeout(12000);
+  // Fail only the event transport. Views, commands, heartbeat and real audio keep
+  // using the server; reloading the page reinstalls this controlled fault hook.
+  await page.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    let controller;
+    let disconnected = false;
+    window.__mafiaSSEFault = {
+      disconnect() {
+        disconnected = true;
+        controller?.abort();
+      },
+      restore() {
+        disconnected = false;
+      },
+    };
+    window.fetch = (input, options = {}) => {
+      const url = new URL(input instanceof Request ? input.url : input, location.href);
+      if (url.pathname !== "/api/events") return nativeFetch(input, options);
+      if (disconnected)
+        return Promise.reject(new TypeError("Acceptance test: SSE transport disconnected"));
+      controller = new AbortController();
+      const originalSignal = options.signal || (input instanceof Request ? input.signal : null);
+      return nativeFetch(input, {
+        ...options,
+        signal: originalSignal
+          ? AbortSignal.any([originalSignal, controller.signal])
+          : controller.signal,
+      });
+    };
+  });
+  page.on("response", async (r) => {
+    if (r.url().endsWith("/api/heartbeat") && r.status() === 200)
+      successfulHeartbeats++;
+    if (r.url().includes("/api/") && r.status() >= 400) {
+      const request = r.request().postDataJSON() || {};
+      console.log("HTTP", r.status(), JSON.stringify({
+        path: new URL(r.url()).pathname,
+        type: request.type,
+        gameId: request.gameId,
+        context: request.context,
+        windowId: request.windowId,
+      }), await r.text().catch(() => ""));
+    }
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.text().includes("favicon"))
+      errors.push(m.text());
+  });
+  page.on("request", (r) => {
+    if (!r.url().startsWith(new URL(url).origin)) network.push(r.url());
+  });
+  page.on("dialog", (d) => d.accept());
   await page.goto(url);
   await page.locator("#lab-start").waitFor({ state: "visible" });
   await screenshot("initial");
@@ -550,15 +555,19 @@ try {
       out,
   );
 } finally {
-  try {
-    await page.evaluate(async () =>
-      fetch("/api/shutdown", {
-        method: "POST",
-        headers: { "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") },
-      }),
-    );
-  } catch {}
-  await browser.close();
-  await wait(300);
-  fixture.kill("SIGTERM");
+  if (page) await page.evaluate(() => fetch("/api/shutdown", {
+    method: "POST",
+    headers: { "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") },
+    signal: AbortSignal.timeout(1500),
+  })).catch(() => {});
+  if (browser) await browser.close().catch(() => {});
+  if (fixture?.pid) {
+    try {
+      if (process.platform === "win32") fixture.kill("SIGTERM");
+      else process.kill(-fixture.pid, "SIGTERM");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
+  await rm(work, { recursive: true, force: true });
 }

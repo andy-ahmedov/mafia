@@ -69,6 +69,17 @@ async function changeNumber(name, value) {
   await input.press("Tab");
 }
 
+async function diagnosticChannel(down) {
+  await page.evaluate(async (down) => {
+    const response = await fetch("/api/commands", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Mafia-Tab": sessionStorage.getItem("mafia-tab-token") },
+      body: JSON.stringify({ type: "simulate", commandId: crypto.randomUUID(), index: 1, channel: "B17", down }),
+    });
+    if (!response.ok) throw new Error(await response.text());
+  }, down);
+}
+
 async function tap(channel) {
   await page.locator("#sim-buttons").getByRole("button", { name: channel, exact: true }).click();
   await until(async () => (await view()).diagnostics.devices.every((device) => !device.lastRaw.length), "raw buttons released");
@@ -168,10 +179,10 @@ async function save() {
   await until(async () => (await page.locator("#config-status").innerText()).includes("Настройки сохранены"), "save confirmation");
 }
 
-async function holdNextConfigResponse(type = "saveConfig") {
+async function holdNextConfigResponse(type = "saveConfig", fail = false) {
   // Let the real server commit and publish SSE, delaying only the response
   // observed by the editor. Reading its body marks the handler's completion.
-  return page.evaluate((type) => {
+  return page.evaluate(({ type, fail }) => {
     const originalFetch = window.fetch;
     const gates = (window.configResponseGates ||= []);
     const gate = { held: false, handled: false };
@@ -185,6 +196,10 @@ async function holdNextConfigResponse(type = "saveConfig") {
       const response = await originalFetch(...args);
       gate.held = true;
       await new Promise((resolve) => { gate.release = resolve; });
+      if (fail) {
+        setTimeout(() => { gate.handled = true; }, 0);
+        throw new TypeError("Acceptance test: settings revision read unavailable");
+      }
       for (const method of ["json", "text"]) {
         const read = response[method].bind(response);
         response[method] = async () => {
@@ -196,7 +211,7 @@ async function holdNextConfigResponse(type = "saveConfig") {
       return response;
     };
     return id;
-  }, type);
+  }, { type, fail });
 }
 
 async function waitForConfigResponse(id) {
@@ -240,16 +255,56 @@ try {
     const nativeFetch = window.fetch.bind(window);
     let controller;
     let disconnected = false;
+    let holdAfter = Infinity;
+    const held = [];
     window.setupSSEFault = {
       disconnect() { disconnected = true; controller?.abort(); },
       restore() { disconnected = false; },
+      holdConfigurations(revision) { holdAfter = revision; },
+      hasConfiguration(revision) {
+        return held.some((frame) => frame.revision === revision && frame.marker);
+      },
+      releaseConfiguration(revision) {
+        const index = held.findIndex((frame) => frame.revision === revision && frame.marker);
+        if (index < 0) throw new Error(`Missing held configuration ${revision}`);
+        const frame = held.splice(index, 1)[0];
+        frame.controller.enqueue(frame.bytes);
+      },
+      releaseConfigurations() {
+        holdAfter = Infinity;
+        for (const frame of held.splice(0)) frame.controller.enqueue(frame.bytes);
+      },
     };
-    window.fetch = (input, options = {}) => {
+    window.fetch = async (input, options = {}) => {
       const url = new URL(input instanceof Request ? input.url : input, location.href);
       if (url.pathname !== "/api/events") return nativeFetch(input, options);
       if (disconnected) return Promise.reject(new TypeError("Acceptance test: SSE transport disconnected"));
       controller = new AbortController();
-      return nativeFetch(input, { ...options, signal: controller.signal });
+      const response = await nativeFetch(input, { ...options, signal: controller.signal });
+      if (!response.ok) return response;
+      const decoder = new TextDecoder();
+      const encoder = new TextEncoder();
+      let buffer = "";
+      const stream = response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          buffer += decoder.decode(chunk, { stream: true });
+          let end;
+          while ((end = buffer.indexOf("\n\n")) >= 0) {
+            const text = buffer.slice(0, end + 2);
+            buffer = buffer.slice(end + 2);
+            const data = text.split("\n").find((line) => line.startsWith("data: "));
+            const snapshot = data && JSON.parse(data.slice(6));
+            const bytes = encoder.encode(text);
+            if (snapshot && snapshot.configRevision > holdAfter) {
+              held.push({
+                revision: snapshot.configRevision, bytes, controller,
+                marker: snapshot.diagnostics.devices.find((device) => device.connectionId === "sim-01")?.lastRaw.includes("B17"),
+              });
+            } else controller.enqueue(bytes);
+          }
+        },
+      }));
+      return new Response(stream, { status: response.status, headers: response.headers });
     };
   });
   page.on("pageerror", (error) => errors.push(error.message));
@@ -509,16 +564,36 @@ try {
   }
 
   // A delayed refresh after loading a preset cannot discard subsequent input.
+  const beforePresetRefresh = await view();
+  await page.evaluate((revision) => window.setupSSEFault.holdConfigurations(revision), beforePresetRefresh.configRevision);
   await page.locator("#presets").selectOption("Домашняя, 5");
   const refreshedPreset = await holdNextConfigResponse("view");
   await page.locator("#load-preset").click();
   await waitForConfigResponse(refreshedPreset);
+  const presetRevision = (await view()).configRevision;
+  // Mark a real old-configuration frame with fresh diagnostic data. Seeing B17
+  // later proves the frame was processed, without sleeping or faking a view.
+  await diagnosticChannel(true);
+  await page.waitForFunction((revision) => window.setupSSEFault.hasConfiguration(revision), presetRevision);
+  await diagnosticChannel(false);
+  await until(async () => !(await view()).diagnostics.devices.find((device) => device.connectionId === "sim-01").lastRaw.includes("B17"), "server diagnostic marker released before save revision read");
   await control("maxDays").fill("24");
   await releaseConfigResponse(refreshedPreset);
   assert.equal(await control("maxDays").inputValue(), "24", "preset refresh preserves a newer focused edit");
   assert.match(await page.locator("#config-status").innerText(), /несохранённые изменения/i);
   assert.equal((await view()).config.maxDays, beforeDelayedSave.maxDays, "preset refresh does not save later edits");
   await save();
+  const acceptedDraft = (await view()).config;
+  assert.equal(acceptedDraft.playerCount, beforePresetRefresh.config.playerCount, "the newer draft was saved, not the pending preset");
+  assert.equal(await page.locator("#sim-pressed").textContent(), "нет", "current revision read has not displayed the held diagnostic marker");
+  await page.evaluate((revision) => window.setupSSEFault.releaseConfiguration(revision), presetRevision);
+  await until(async () => (await page.locator("#sim-pressed").textContent()).includes("B17"), "late configuration frame still updates diagnostics");
+  for (const name of ["playerCount", ...Object.keys(acceptedDraft.roles).map((role) => `roles.${role}`)]) {
+    const expected = name === "playerCount" ? acceptedDraft.playerCount : acceptedDraft.roles[name.slice("roles.".length)];
+    assert.equal(await control(name).inputValue(), String(expected), `late preset SSE cannot replace saved ${name}`);
+  }
+  await page.evaluate(() => window.setupSSEFault.releaseConfigurations());
+  await until(async () => (await page.locator("#sim-pressed").textContent()) === "нет", "diagnostic marker released");
 
   // Validation belongs to the submitted snapshot, not its later correction.
   const validRoles = (await view()).config.roles.civilian;
@@ -533,6 +608,43 @@ try {
   assert.equal(await page.locator(".field.invalid").count(), 0, "stale validation does not mark corrected fields");
   expectedValidationError = false;
   await save();
+
+  // A save stays pending until its current server revision is read. Input made
+  // during that read belongs to a newer draft, just like input during the POST.
+  const beforeSaveRead = (await view()).config;
+  await changeNumber("timers.daySpeechSec", 56);
+  const saveReadResponse = await holdNextConfigResponse("view");
+  await page.locator("#save-config").click();
+  await waitForConfigResponse(saveReadResponse);
+  await control("timers.daySpeechSec").fill("57");
+  const newerMaxDays = beforeSaveRead.maxDays === 25 ? 24 : 25;
+  await control("maxDays").fill(String(newerMaxDays));
+  await releaseConfigResponse(saveReadResponse);
+  assert.equal(await control("timers.daySpeechSec").inputValue(), "57", "save revision read preserves a newer edit to the same field");
+  assert.equal(await control("maxDays").inputValue(), String(newerMaxDays), "save revision read preserves another focused edit");
+  assert.match(await page.locator("#config-status").textContent(), /несохранённые изменения/i);
+  assert.equal((await view()).config.timers.daySpeechSec, 56, "revision read does not submit later edits");
+  assert.equal((await view()).config.maxDays, beforeSaveRead.maxDays);
+  await save();
+  assert.equal((await view()).config.timers.daySpeechSec, 57);
+  assert.equal((await view()).config.maxDays, newerMaxDays);
+
+  for (const newerInput of [false, true]) {
+    await changeNumber("timers.daySpeechSec", 58);
+    const failedRead = await holdNextConfigResponse("view", true);
+    await page.locator("#save-config").click();
+    await waitForConfigResponse(failedRead);
+    if (newerInput) await control("timers.daySpeechSec").fill("59");
+    await releaseConfigResponse(failedRead);
+    const status = await page.locator("#config-status").textContent();
+    if (newerInput) assert.match(status, /несохранённые изменения/i, "an old read failure does not replace newer draft status");
+    else assert.match(status, /Настройки записаны, но не удалось подтвердить актуальную версию/, "read failure acknowledges the successful write");
+    assert.equal(await control("timers.daySpeechSec").inputValue(), newerInput ? "59" : "58");
+    assert.equal((await view()).config.timers.daySpeechSec, 58, "POST committed before the revision read failed");
+    assert.equal(await page.locator(".field.invalid").count(), 0, "read failure is not a validation error");
+    await save();
+    assert.equal((await view()).config.timers.daySpeechSec, newerInput ? 59 : 58, "draft remains saveable after read failure");
+  }
 
   await loadPreset("Домашняя, 5");
   await changeNumber("maxDays", 23);
@@ -657,7 +769,7 @@ try {
   assert.deepEqual(externalRequests, [], "runtime contacted external resources");
   assert.deepEqual(errors, [], "browser errors");
   assert.deepEqual(httpFailures.map((failure) => failure.status), [422, 422], "only intentional validation requests should fail");
-  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, keyboard release on focus/device/visibility/SSE loss, repeat suppression and delayed press ordering, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, delayed and queued saves preserve newer edits, ordered save/preset/reset, delayed preset refresh, stale validation, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
+  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, keyboard release on focus/device/visibility/SSE loss, repeat suppression and delayed press ordering, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, delayed and queued saves preserve newer edits, ordered save/preset/reset, delayed preset refresh, late SSE preserves confirmed configuration and updates diagnostics, edits and transport failures during save revision reads, stale validation, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
 } catch (error) {
   if (page) await page.screenshot({ path: path.join(out, "failure.png"), fullPage: true }).catch(() => {});
   console.error("Browser diagnostics:", JSON.stringify({ errors, httpFailures, externalRequests }, null, 2));

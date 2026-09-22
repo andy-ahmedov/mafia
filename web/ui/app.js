@@ -670,6 +670,16 @@ function receive(view) {
     view.lab.revision < currentView.lab.revision
   )
     return;
+  // Settings and game/input state have independent revisions. Keep the latest
+  // settings when an older config arrives with otherwise useful live data.
+  if (currentView && view.configRevision < currentView.configRevision) {
+    view = {
+      ...view,
+      config: currentView.config,
+      presets: currentView.presets,
+      configRevision: currentView.configRevision,
+    };
+  }
   currentView = view;
   $("#stage").textContent = view.stage;
   $("#mode").textContent =
@@ -709,9 +719,28 @@ async function saveConfig(value = draft) {
   const version = ++draftVersion;
   dirty = true;
   $("#config-status").textContent = "Сохраняем настройки…";
+  let committed = false;
   try {
     await configCommand("saveConfig", { config: snapshot });
+    committed = true;
     if (version !== draftVersion) return false;
+    // The acknowledgement has no settings revision. Keep the draft dirty
+    // until a read after the commit establishes which older SSE frames to ignore.
+    const response = await api("/api/view");
+    if (!response.ok) throw new Error("Не удалось обновить настройки.");
+    const view = await response.json();
+    if (version !== draftVersion) return false;
+    // Game updates can overtake this read. Establish the settings revision
+    // even when receive rejects its older game snapshot below.
+    if (view.configRevision >= currentView.configRevision) {
+      currentView = {
+        ...currentView,
+        config: view.config,
+        presets: view.presets,
+        configRevision: view.configRevision,
+      };
+    }
+    receive(view);
     dirty = false;
     draft = snapshot;
     fillFields();
@@ -723,6 +752,11 @@ async function saveConfig(value = draft) {
     return true;
   } catch (error) {
     if (version !== draftVersion) return false;
+    if (committed) {
+      $("#config-status").textContent =
+        `Настройки записаны, но не удалось подтвердить актуальную версию: ${error.message}`;
+      return false;
+    }
     document.querySelectorAll(".field.invalid").forEach((node) => {
       node.classList.remove("invalid");
       node.querySelector(".error")?.remove();
@@ -754,14 +788,15 @@ async function loadConfig(name) {
     if (!response.ok) throw new Error("Не удалось обновить настройки.");
     const view = await response.json();
     // Edits made while either request was pending belong to a newer draft.
-    if (version !== draftVersion) return;
+    if (version !== draftVersion) return false;
     dirty = false;
     draft = null;
     receive(view);
     $("#config-status").textContent = "Настройки сохранены.";
+    return true;
   } catch (error) {
-    if (version === draftVersion)
-      $("#config-status").textContent = `Ошибка загрузки: ${error.message}`;
+    if (version !== draftVersion) return false;
+    $("#config-status").textContent = `Ошибка загрузки: ${error.message}`;
     throw error;
   }
 }
@@ -875,8 +910,7 @@ function initControls() {
     )
       return;
     try {
-      await loadConfig($("#presets").value);
-      notice("Пресет загружен.");
+      if (await loadConfig($("#presets").value)) notice("Пресет загружен.");
     } catch (e) {
       notice(e.message);
     }
@@ -911,8 +945,8 @@ function initControls() {
   bind("#reset-config", "click", async () => {
     if (!confirm("Восстановить значения по умолчанию?")) return;
     try {
-      await loadConfig("Домашняя, 7");
-      notice("Значения по умолчанию восстановлены.");
+      if (await loadConfig("Домашняя, 7"))
+        notice("Значения по умолчанию восстановлены.");
     } catch (e) {
       notice(e.message);
     }

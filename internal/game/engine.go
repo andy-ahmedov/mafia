@@ -659,6 +659,12 @@ func Apply(previous State, cmd Command, now time.Time) (State, error) {
 			if p.Name == "" || p.CardConfirmed || !s.DealCardVisible {
 				return State{}, errors.New("card unavailable")
 			}
+			if now.UnixMilli() >= s.DealCardDeadlineMS {
+				// Commit the timeout even when confirmation arrives before tick.
+				s.DealCardVisible = false
+				s.DealCardDeadlineMS = 0
+				break
+			}
 			p.CardConfirmed = true
 			s.DealCardVisible = false
 			s.DealCardDeadlineMS = 0

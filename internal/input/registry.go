@@ -189,7 +189,6 @@ func (r *Registry) apply(ctx context.Context, e Event) {
 		r.devices[e.Device.ConnectionID] = d
 		r.rawReports[e.Device.ConnectionID] = map[byte][]string{}
 		r.tracker.Add(e.Device.ConnectionID)
-		r.tracker.Apply(e.Device.ConnectionID, 0, nil, e.At)
 		if !r.contextSince.IsZero() {
 			// The connection itself may still have been queued during reset.
 			boundary := r.contextSince

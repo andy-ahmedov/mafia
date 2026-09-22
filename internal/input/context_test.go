@@ -15,6 +15,9 @@ func contextRegistry(t *testing.T) (*Registry, context.Context, time.Time) {
 	ctx := context.Background()
 	before := time.Now().Add(-time.Second)
 	r.apply(ctx, Event{Kind: "connected", Device: Device{ConnectionID: "one", Descriptor: p.Descriptor, Supported: true}, At: before})
+	// The source has actually observed both button reports released.
+	report(r, ctx, before, 1)
+	report(r, ctx, before, 2)
 	r.tick(ctx, before.Add(150*time.Millisecond))
 	return r, ctx, before
 }

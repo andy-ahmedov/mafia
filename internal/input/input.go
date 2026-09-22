@@ -197,7 +197,8 @@ func (t *Tracker) resetContextAt(id string, now time.Time) {
 		d.armedAt = time.Time{}
 		d.contextSince = now
 		d.blocked = true
-		neutral := true
+		// No report yet means unknown state, not released buttons.
+		neutral := len(d.reports) > 0
 		for _, report := range d.reports {
 			if len(report.pressed) > 0 {
 				neutral = false
@@ -214,6 +215,14 @@ func (t *Tracker) Apply(id string, reportID byte, pressed []string, now time.Tim
 	d := t.devices[id]
 	if d == nil {
 		return
+	}
+	if _, observed := d.reports[reportID]; !observed && len(pressed) > 0 {
+		// A neutral report from another ID cannot prove that this button was
+		// released after connection. Require a real release before accepting it.
+		d.pending = map[string]pending{}
+		d.neutralSince = time.Time{}
+		d.armedAt = time.Time{}
+		d.blocked = true
 	}
 	// Readiness belongs to capture time, not the later delivery/tick time. A
 	// queued press that preceded the release barrier must not become actionable.

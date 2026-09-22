@@ -25,6 +25,8 @@ func New() *Source {
 		s.pressed[i] = map[string]bool{}
 		id := fmt.Sprintf("sim-%02d", i+1)
 		s.events <- input.Event{Kind: "connected", Device: input.Device{ConnectionID: id, Descriptor: "sim:gamepad", Label: fmt.Sprintf("Виртуальный пульт P%02d", i+1), VendorID: 0x1234, ProductID: 0x5678, UsagePage: 1, Usage: 5, Supported: true}, At: time.Now()}
+		// This source owns the initial button state and can report it explicitly.
+		s.events <- input.Event{Kind: "report", ConnectionID: id, ReportID: 0, At: time.Now()}
 	}
 	return s
 }

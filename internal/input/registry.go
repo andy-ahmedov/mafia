@@ -37,20 +37,21 @@ type calibration struct {
 	index      int
 }
 type Registry struct {
-	mu           sync.Mutex
-	devices      map[string]DeviceView
-	rawReports   map[string]map[byte][]string
-	profiles     map[string]Profile
-	tracker      *Tracker
-	cal          *calibration
-	edges        []Edge
-	fault        string
-	calMessage   string
-	revision     uint64
-	contextID    uint64
-	contextSince time.Time
-	gameEvents   chan Edge
-	saveProfile  func(context.Context, Profile) error
+	mu            sync.Mutex
+	devices       map[string]DeviceView
+	rawReports    map[string]map[byte][]string
+	profiles      map[string]Profile
+	tracker       *Tracker
+	cal           *calibration
+	edges         []Edge
+	fault         string // Source and queue failures survive successful calibration.
+	profileFaults map[string]string
+	calMessage    string
+	revision      uint64
+	contextID     uint64
+	contextSince  time.Time
+	gameEvents    chan Edge
+	saveProfile   func(context.Context, Profile) error
 }
 
 func NewRegistry(profiles map[string]Profile, save func(context.Context, Profile) error) *Registry {
@@ -58,12 +59,20 @@ func NewRegistry(profiles map[string]Profile, save func(context.Context, Profile
 	for k, v := range profiles {
 		copyProfiles[k] = v
 	}
-	return &Registry{devices: map[string]DeviceView{}, rawReports: map[string]map[byte][]string{}, profiles: copyProfiles, tracker: NewTracker(30*time.Millisecond, 100*time.Millisecond), saveProfile: save}
+	return &Registry{devices: map[string]DeviceView{}, rawReports: map[string]map[byte][]string{}, profiles: copyProfiles, profileFaults: map[string]string{}, tracker: NewTracker(30*time.Millisecond, 100*time.Millisecond), saveProfile: save}
 }
 func (r *Registry) Snapshot() Snapshot {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	s := Snapshot{Fault: r.fault, Revision: r.revision, Edges: append([]Edge{}, r.edges...), Devices: []DeviceView{}}
+	if s.Fault == "" && len(r.profileFaults) > 0 {
+		descriptors := make([]string, 0, len(r.profileFaults))
+		for descriptor := range r.profileFaults {
+			descriptors = append(descriptors, descriptor)
+		}
+		sort.Strings(descriptors)
+		s.Fault = r.profileFaults[descriptors[0]]
+	}
 	for _, d := range r.devices {
 		d.LastRaw = append([]string{}, d.LastRaw...)
 		s.Devices = append(s.Devices, d)
@@ -263,15 +272,17 @@ func (r *Registry) tick(ctx context.Context, now time.Time) {
 				if r.cal.index == len(r.cal.actions) {
 					p := Profile{ID: d.Descriptor, Descriptor: d.Descriptor, Mode: r.cal.mode, Mapping: r.cal.mapping}
 					if err := p.Validate(); err != nil {
-						r.fault = err.Error()
+						r.profileFaults[p.ID] = err.Error()
 					} else if r.saveProfile != nil {
 						if err := r.saveProfile(ctx, p); err != nil {
-							r.fault = fmt.Sprintf("профиль не сохранён: %v", err)
+							r.profileFaults[p.ID] = fmt.Sprintf("профиль не сохранён: %v", err)
 						} else {
+							delete(r.profileFaults, p.ID)
 							r.profiles[p.ID] = p
 							r.applyProfile(p.ID)
 						}
 					} else {
+						delete(r.profileFaults, p.ID)
 						r.profiles[p.ID] = p
 						r.applyProfile(p.ID)
 					}

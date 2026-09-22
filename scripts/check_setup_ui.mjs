@@ -234,6 +234,22 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.setDefaultTimeout(12000);
+  await page.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    let controller;
+    let disconnected = false;
+    window.setupSSEFault = {
+      disconnect() { disconnected = true; controller?.abort(); },
+      restore() { disconnected = false; },
+    };
+    window.fetch = (input, options = {}) => {
+      const url = new URL(input instanceof Request ? input.url : input, location.href);
+      if (url.pathname !== "/api/events") return nativeFetch(input, options);
+      if (disconnected) return Promise.reject(new TypeError("Acceptance test: SSE transport disconnected"));
+      controller = new AbortController();
+      return nativeFetch(input, { ...options, signal: controller.signal });
+    };
+  });
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() !== "error") return;
@@ -322,6 +338,82 @@ try {
   await tap("B2");
   await until(async () => (await view()).diagnostics.edges.some((edge) => edge.connectionId === "sim-15" && edge.channel === "B2" && edge.action === "NEXT"), "independent last device input");
   await until(async () => (await page.locator("#edge-list").innerText()).includes("sim-15"), "raw input shown");
+
+  const neutralRaw = async () => (await view()).diagnostics.devices.every((device) => !device.lastRaw.length);
+  const heldRaw = async (index, channel) => (await view()).diagnostics.devices.find((device) => device.connectionId === `sim-${String(index).padStart(2, "0")}`).lastRaw.includes(channel);
+  const keyboardRequests = [];
+  const recordKeyboardRequest = (request) => {
+    if (!request.url().endsWith("/api/commands")) return;
+    const body = request.postDataJSON();
+    if (body?.type === "simulate") keyboardRequests.push({ index: body.index, channel: body.channel, down: body.down });
+  };
+  page.on("request", recordKeyboardRequest);
+  await page.locator("#sim-device").selectOption("1");
+  await page.locator("#sim-panel").focus();
+  await page.keyboard.down("ArrowRight");
+  await until(() => heldRaw(1, "B2"), "keyboard channel held");
+  await tab("rules");
+  await until(neutralRaw, "leaving the simulator releases the original channel before keyup");
+  await page.keyboard.up("ArrowRight");
+  assert.deepEqual(keyboardRequests, [{ index: 1, channel: "B2", down: true }, { index: 1, channel: "B2", down: false }]);
+  await tab("devices");
+
+  keyboardRequests.length = 0;
+  await page.locator("#sim-panel").focus();
+  await page.keyboard.down("ArrowRight");
+  await until(() => heldRaw(1, "B2"), "original device pressed before switch");
+  await page.keyboard.down("ArrowRight"); // Native key repeat must not create another press.
+  await page.locator("#sim-device").selectOption("2");
+  await until(neutralRaw, "device switch releases the previous device");
+  await page.keyboard.up("ArrowRight");
+  await view(); // Drain commands before checking that keyup did not address P02.
+  assert.deepEqual(keyboardRequests, [{ index: 1, channel: "B2", down: true }, { index: 1, channel: "B2", down: false }], "repeat and late keyup must not target the newly selected device");
+
+  // Releasing focus while a press response is delayed must preserve down/up order.
+  keyboardRequests.length = 0;
+  const pressedResponse = await holdNextConfigResponse("simulate");
+  await page.locator("#sim-panel").focus();
+  await page.keyboard.down("ArrowLeft");
+  await waitForConfigResponse(pressedResponse);
+  await tab("rules");
+  await page.keyboard.up("ArrowLeft");
+  await releaseConfigResponse(pressedResponse);
+  await until(neutralRaw, "delayed press is followed by its release");
+  assert.deepEqual(keyboardRequests, [{ index: 2, channel: "B1", down: true }, { index: 2, channel: "B1", down: false }]);
+  await tab("devices");
+
+  for (const signal of ["blur", "visibilitychange"]) {
+    await page.locator("#sim-panel").focus();
+    await page.keyboard.down("ArrowRight");
+    await until(() => heldRaw(2, "B2"), `${signal}: channel held`);
+    // Headless Chrome does not reliably hide background tabs, so inject the
+    // lifecycle event while keeping all command and source handling real.
+    await page.evaluate((signal) => {
+      if (signal === "blur") window.dispatchEvent(new Event("blur"));
+      else {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }
+    }, signal);
+    await until(neutralRaw, `${signal}: all held channels released`);
+    await page.keyboard.up("ArrowRight");
+    if (signal === "visibilitychange") {
+      const ready = page.waitForRequest((request) => request.url().endsWith("/api/heartbeat") && request.postDataJSON()?.screenReady);
+      await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
+      await ready;
+    }
+  }
+
+  await page.locator("#sim-panel").focus();
+  await page.keyboard.down("ArrowRight");
+  await until(() => heldRaw(2, "B2"), "SSE loss: channel held");
+  await page.evaluate(() => window.setupSSEFault.disconnect());
+  await until(neutralRaw, "SSE loss releases channels while command transport is available");
+  await page.keyboard.up("ArrowRight");
+  const readyAfterSSE = page.waitForRequest((request) => request.url().endsWith("/api/heartbeat") && request.postDataJSON()?.screenReady);
+  await page.evaluate(() => window.setupSSEFault.restore());
+  await readyAfterSSE;
+  page.off("request", recordKeyboardRequest);
 
   await page.locator("#cal-device").selectOption("sim-01");
   await page.locator("#cal-mode").selectOption("four");
@@ -563,7 +655,7 @@ try {
   assert.deepEqual(externalRequests, [], "runtime contacted external resources");
   assert.deepEqual(errors, [], "browser errors");
   assert.deepEqual(httpFailures.map((failure) => failure.status), [422, 422], "only intentional validation requests should fail");
-  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, delayed and queued saves preserve newer edits, ordered save/preset/reset, delayed preset refresh, stale validation, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
+  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, keyboard release on focus/device/visibility/SSE loss, repeat suppression and delayed press ordering, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, delayed and queued saves preserve newer edits, ordered save/preset/reset, delayed preset refresh, stale validation, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
 } catch (error) {
   if (page) await page.screenshot({ path: path.join(out, "failure.png"), fullPage: true }).catch(() => {});
   console.error("Browser diagnostics:", JSON.stringify({ errors, httpFailures, externalRequests }, null, 2));

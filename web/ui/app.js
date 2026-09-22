@@ -15,6 +15,8 @@ let eventStreamConnected = false;
 let lastEventActivity = 0;
 let connectionNotice = "";
 let resumeAddress;
+const simulatedKeys = new Map();
+let simulatedInputQueue = Promise.resolve();
 const controlCommands = new Set([
   "testName",
   "testSkip",
@@ -51,6 +53,7 @@ function heartbeat(
 }
 
 function screenUnavailable() {
+  releaseSimulatedKeys();
   voice.stop();
   gameUI.connection(true);
   if (eventStreamConnected) {
@@ -159,6 +162,24 @@ function command(type, detail = {}, options = {}) {
 }
 function bind(id, event, callback) {
   $(id).addEventListener(event, callback);
+}
+
+function simulateButton(press, down) {
+  // A release must follow its press even if the press response is delayed.
+  const request = simulatedInputQueue.then(() =>
+    command("simulate", { ...press, down }, { keepalive: !down }),
+  );
+  simulatedInputQueue = request.catch(() => {});
+  return request;
+}
+function releaseSimulatedKey(key) {
+  const press = simulatedKeys.get(key);
+  if (!press) return;
+  simulatedKeys.delete(key);
+  simulateButton(press, false).catch((error) => notice(error.message));
+}
+function releaseSimulatedKeys() {
+  for (const key of simulatedKeys.keys()) releaseSimulatedKey(key);
 }
 
 function renderFields(fields) {
@@ -724,6 +745,7 @@ function initControls() {
     $("#device-list").dataset.layout = event.target.value;
   });
   bind("#sim-device", "change", () => {
+    releaseSimulatedKeys();
     if (currentView) renderRawChannels(currentView.diagnostics);
   });
   for (let i = 5; i <= 15; i++)
@@ -867,30 +889,28 @@ function initControls() {
     Backspace: "B3",
     Enter: "B4",
   };
-  $("#sim-panel").tabIndex = 0;
-  $("#sim-panel").addEventListener("keydown", (event) => {
+  const simPanel = $("#sim-panel");
+  simPanel.tabIndex = 0;
+  simPanel.addEventListener("keydown", (event) => {
     if (["INPUT", "SELECT", "BUTTON"].includes(event.target.tagName)) return;
     const channel = keys[event.key];
-    if (channel && !event.repeat) {
-      event.preventDefault();
-      command("simulate", {
-        index: Number(simSelect.value),
-        channel,
-        down: true,
-      }).catch((e) => notice(e.message));
-    }
+    if (!channel) return;
+    event.preventDefault();
+    if (event.repeat || simulatedKeys.has(event.key) || document.hidden || !eventStreamConnected) return;
+    const press = { index: Number(simSelect.value), channel };
+    simulatedKeys.set(event.key, press);
+    simulateButton(press, true).catch((error) => notice(error.message));
   });
-  $("#sim-panel").addEventListener("keyup", (event) => {
-    const channel = keys[event.key];
-    if (channel) {
-      event.preventDefault();
-      command("simulate", {
-        index: Number(simSelect.value),
-        channel,
-        down: false,
-      }).catch((e) => notice(e.message));
-    }
+  document.addEventListener("keyup", (event) => {
+    if (!simulatedKeys.has(event.key)) return;
+    event.preventDefault();
+    releaseSimulatedKey(event.key);
   });
+  simPanel.addEventListener("focusout", (event) => {
+    if (!simPanel.contains(event.relatedTarget)) releaseSimulatedKeys();
+  });
+  window.addEventListener("blur", releaseSimulatedKeys);
+  window.addEventListener("pagehide", releaseSimulatedKeys);
 }
 async function tap(
   channel,
@@ -900,9 +920,9 @@ async function tap(
   try {
     if (prepareMs)
       await new Promise((resolve) => setTimeout(resolve, prepareMs));
-    await command("simulate", { index, channel, down: true });
+    await simulateButton({ index, channel }, true);
     await new Promise((resolve) => setTimeout(resolve, 80));
-    await command("simulate", { index, channel, down: false });
+    await simulateButton({ index, channel }, false);
   } catch (e) {
     notice(e.message);
   }

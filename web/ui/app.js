@@ -5,6 +5,8 @@ const $ = (selector) => document.querySelector(selector);
 let currentView;
 let draft;
 let dirty = false;
+let draftVersion = 0;
+let configCommandQueue = Promise.resolve();
 let lastConfigRevision = -1;
 let tabToken = sessionStorage.getItem("mafia-tab-token") || "";
 let lastLabContext = "";
@@ -124,6 +126,7 @@ const roleNames = {
 const actionNames = { PREV: "◀", NEXT: "▶", CANCEL: "Назад", CONFIRM: "OK" };
 function markDirty(label) {
   dirty = true;
+  draftVersion++;
   $("#config-status").textContent = "Есть несохранённые изменения.";
   label.classList.remove("invalid");
   label.querySelector(".error")?.remove();
@@ -255,7 +258,7 @@ function renderFields(fields) {
         }
       }
       control.dataset.path = field.path;
-      control.addEventListener("change", () => {
+      control.addEventListener(control.type === "number" ? "input" : "change", () => {
         let value =
           control.type === "checkbox" ? control.checked : control.value;
         if (field.kind === "int")
@@ -560,6 +563,7 @@ function receive(view) {
   $("#sim-panel").hidden = view.mode !== "simulated";
   if (!draft || (view.configRevision !== lastConfigRevision && !dirty)) {
     draft = structuredClone(view.config);
+    draftVersion++;
     renderFields(view.fields);
     renderPresets(view.presets);
     lastConfigRevision = view.configRevision;
@@ -580,11 +584,22 @@ function receive(view) {
   $("#cal-start").disabled = locked || !view.diagnostics.devices.some((device) => device.supported) || !!view.diagnostics.calibration;
   renderLab(view.lab);
 }
+function configCommand(type, detail) {
+  // Keep saves, imports, presets and reset in the user's submission order.
+  const request = configCommandQueue.then(() => command(type, detail));
+  configCommandQueue = request.catch(() => {});
+  return request;
+}
 async function saveConfig(value = draft) {
+  const snapshot = structuredClone(value);
+  const version = ++draftVersion;
+  dirty = true;
+  $("#config-status").textContent = "Сохраняем настройки…";
   try {
-    await command("saveConfig", { config: value });
+    await configCommand("saveConfig", { config: snapshot });
+    if (version !== draftVersion) return false;
     dirty = false;
-    draft = structuredClone(value);
+    draft = snapshot;
     fillFields();
     $("#config-status").textContent = "Настройки сохранены.";
     document.querySelectorAll(".field.invalid").forEach((node) => {
@@ -593,6 +608,7 @@ async function saveConfig(value = draft) {
     });
     return true;
   } catch (error) {
+    if (version !== draftVersion) return false;
     document.querySelectorAll(".field.invalid").forEach((node) => {
       node.classList.remove("invalid");
       node.querySelector(".error")?.remove();
@@ -612,6 +628,27 @@ async function saveConfig(value = draft) {
     $("#config-status").textContent =
       `Ошибка сохранения: ${error.issues?.map((issue) => `${issue.path}: ${issue.message}`).join("; ") || error.message}`;
     return false;
+  }
+}
+async function loadConfig(name) {
+  const version = ++draftVersion;
+  dirty = true;
+  $("#config-status").textContent = "Загружаем настройки…";
+  try {
+    await configCommand("loadPreset", { name });
+    const response = await api("/api/view");
+    if (!response.ok) throw new Error("Не удалось обновить настройки.");
+    const view = await response.json();
+    // Edits made while either request was pending belong to a newer draft.
+    if (version !== draftVersion) return;
+    dirty = false;
+    draft = null;
+    receive(view);
+    $("#config-status").textContent = "Настройки сохранены.";
+  } catch (error) {
+    if (version === draftVersion)
+      $("#config-status").textContent = `Ошибка загрузки: ${error.message}`;
+    throw error;
   }
 }
 async function refresh() {
@@ -723,9 +760,7 @@ function initControls() {
     )
       return;
     try {
-      await command("loadPreset", { name: $("#presets").value });
-      dirty = false;
-      await refresh();
+      await loadConfig($("#presets").value);
       notice("Пресет загружен.");
     } catch (e) {
       notice(e.message);
@@ -761,9 +796,7 @@ function initControls() {
   bind("#reset-config", "click", async () => {
     if (!confirm("Восстановить значения по умолчанию?")) return;
     try {
-      await command("loadPreset", { name: "Домашняя, 7" });
-      dirty = false;
-      await refresh();
+      await loadConfig("Домашняя, 7");
       notice("Значения по умолчанию восстановлены.");
     } catch (e) {
       notice(e.message);

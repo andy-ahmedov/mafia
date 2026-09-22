@@ -167,6 +167,46 @@ async function save() {
   await until(async () => (await page.locator("#config-status").innerText()).includes("Настройки сохранены"), "save confirmation");
 }
 
+async function holdNextConfigResponse(type = "saveConfig") {
+  // Let the real server commit and publish SSE, delaying only the response
+  // observed by the editor. Reading its body marks the handler's completion.
+  return page.evaluate((type) => {
+    const originalFetch = window.fetch;
+    const gates = (window.configResponseGates ||= []);
+    const gate = { held: false, handled: false };
+    const id = gates.push(gate) - 1;
+    window.fetch = async (...args) => {
+      const matches = type === "view"
+        ? args[0] === "/api/view"
+        : args[0] === "/api/commands" && JSON.parse(args[1]?.body || "{}").type === type;
+      if (!matches) return originalFetch(...args);
+      window.fetch = originalFetch;
+      const response = await originalFetch(...args);
+      gate.held = true;
+      await new Promise((resolve) => { gate.release = resolve; });
+      for (const method of ["json", "text"]) {
+        const read = response[method].bind(response);
+        response[method] = async () => {
+          const body = await read();
+          setTimeout(() => { gate.handled = true; }, 0);
+          return body;
+        };
+      }
+      return response;
+    };
+    return id;
+  }, type);
+}
+
+async function waitForConfigResponse(id) {
+  await page.waitForFunction((id) => window.configResponseGates[id].held, id);
+}
+
+async function releaseConfigResponse(id) {
+  await page.evaluate((id) => window.configResponseGates[id].release(), id);
+  await page.waitForFunction((id) => window.configResponseGates[id].handled, id);
+}
+
 try {
   await mkdir(out, { recursive: true });
   fixture = spawn("go", ["test", "./internal/httpapi", "-run", "^TestBrowserHarness$", "-count=1", "-v"], {
@@ -312,6 +352,94 @@ try {
     assert(await field(item.path).isVisible(), `field visible: ${item.path}`);
     assert((await field(item.path).innerText()).includes(item.label), `field label: ${item.path}`);
   }
+
+  const beforeDelayedSave = (await view()).config;
+  await changeNumber("timers.daySpeechSec", 55);
+  const firstSaveResponse = await holdNextConfigResponse();
+  await page.locator("#save-config").click();
+  await waitForConfigResponse(firstSaveResponse);
+  await changeNumber("timers.daySpeechSec", 99);
+  // Keep the second field focused: typed input is already a newer draft.
+  await control("maxDays").fill("24");
+  await releaseConfigResponse(firstSaveResponse);
+  assert.equal(await control("timers.daySpeechSec").inputValue(), "99", "delayed save preserves newer edits to the same field");
+  assert.equal(await control("maxDays").inputValue(), "24", "delayed save preserves focused edits to another field");
+  assert.match(await page.locator("#config-status").innerText(), /несохранённые изменения/i, "only the submitted draft was saved");
+  assert.equal((await view()).config.timers.daySpeechSec, 55, "server stores the submitted snapshot");
+  assert.equal((await view()).config.maxDays, beforeDelayedSave.maxDays, "later edits are not silently submitted");
+
+  // Further saves retain click order while the editor stays usable.
+  const queuedSaveResponse = await holdNextConfigResponse();
+  await page.locator("#save-config").click();
+  await waitForConfigResponse(queuedSaveResponse);
+  await changeNumber("timers.daySpeechSec", 88);
+  await page.locator("#save-config").click();
+  await control("timers.daySpeechSec").fill("77");
+  assert.equal((await view()).config.timers.daySpeechSec, 99, "second save waits for the first response");
+  await releaseConfigResponse(queuedSaveResponse);
+  await until(async () => (await view()).config.timers.daySpeechSec === 88, "queued snapshot saved");
+  assert.equal(await control("timers.daySpeechSec").inputValue(), "77", "queued saves preserve subsequent focused edits");
+  assert.match(await page.locator("#config-status").innerText(), /несохранённые изменения/i);
+  await save();
+  assert.equal((await view()).config.timers.daySpeechSec, 77, "newest draft remains saveable");
+  assert.equal((await view()).config.maxDays, 24);
+
+  // Presets and reset must follow earlier saves, including queued snapshots.
+  for (const [button, preset] of [["#load-preset", "Домашняя, 5"], ["#reset-config", "Домашняя, 7"]]) {
+    const expected = (await view()).presets[preset];
+    const writes = [];
+    const recordWrite = (request) => {
+      if (!request.url().endsWith("/api/commands")) return;
+      const type = request.postDataJSON()?.type;
+      if (["saveConfig", "loadPreset"].includes(type)) writes.push(type);
+    };
+    page.on("request", recordWrite);
+    await changeNumber("timers.daySpeechSec", 55);
+    const savedResponse = await holdNextConfigResponse();
+    await page.locator("#save-config").click();
+    await waitForConfigResponse(savedResponse);
+    await changeNumber("timers.daySpeechSec", 88);
+    await page.locator("#save-config").click();
+    await page.locator("#presets").selectOption(preset);
+    const loadedResponse = await holdNextConfigResponse("loadPreset");
+    await page.locator(button).click();
+    await releaseConfigResponse(savedResponse);
+    await waitForConfigResponse(loadedResponse);
+    assert.deepEqual(writes, ["saveConfig", "saveConfig", "loadPreset"], `${button} retains configuration command order`);
+    assert.equal(await control("timers.daySpeechSec").inputValue(), "88", "earlier saves cannot replace the draft while preset completion is pending");
+    assert.doesNotMatch(await page.locator("#config-status").innerText(), /Настройки сохранены/, "earlier saves cannot claim completion of a pending preset");
+    await releaseConfigResponse(loadedResponse);
+    await until(async () => (await control("timers.daySpeechSec").inputValue()) === String(expected.timers.daySpeechSec), `${button} rendered after its response`);
+    assert.deepEqual((await view()).config, expected, `${button} remains the final saved configuration`);
+    page.off("request", recordWrite);
+  }
+
+  // A delayed refresh after loading a preset cannot discard subsequent input.
+  await page.locator("#presets").selectOption("Домашняя, 5");
+  const refreshedPreset = await holdNextConfigResponse("view");
+  await page.locator("#load-preset").click();
+  await waitForConfigResponse(refreshedPreset);
+  await control("maxDays").fill("24");
+  await releaseConfigResponse(refreshedPreset);
+  assert.equal(await control("maxDays").inputValue(), "24", "preset refresh preserves a newer focused edit");
+  assert.match(await page.locator("#config-status").innerText(), /несохранённые изменения/i);
+  assert.equal((await view()).config.maxDays, beforeDelayedSave.maxDays, "preset refresh does not save later edits");
+  await save();
+
+  // Validation belongs to the submitted snapshot, not its later correction.
+  const validRoles = (await view()).config.roles.civilian;
+  await changeNumber("roles.civilian", validRoles + 1);
+  expectedValidationError = true;
+  const rejectedSaveResponse = await holdNextConfigResponse();
+  await page.locator("#save-config").click();
+  await waitForConfigResponse(rejectedSaveResponse);
+  await changeNumber("roles.civilian", validRoles);
+  await releaseConfigResponse(rejectedSaveResponse);
+  assert.match(await page.locator("#config-status").innerText(), /несохранённые изменения/i, "stale validation does not replace the current draft status");
+  assert.equal(await page.locator(".field.invalid").count(), 0, "stale validation does not mark corrected fields");
+  expectedValidationError = false;
+  await save();
+
   await loadPreset("Домашняя, 5");
   await changeNumber("maxDays", 23);
   await control("day.speechesEnabled").check();
@@ -434,8 +562,8 @@ try {
 
   assert.deepEqual(externalRequests, [], "runtime contacted external resources");
   assert.deepEqual(errors, [], "browser errors");
-  assert.deepEqual(httpFailures.map((failure) => failure.status), [422], "only intentional validation request should fail");
-  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
+  assert.deepEqual(httpFailures.map((failure) => failure.status), [422, 422], "only intentional validation requests should fail");
+  console.log(`PASS: bootstrap exchange, anchor/clean URL reload, guest rejection, 15 independent simulated devices, grid/list views, raw input, complete/cancel calibration, keyboard tabs, ${state.fields.length} settings, typed edits/save/reload, delayed and queued saves preserve newer edits, ordered save/preset/reset, delayed preset refresh, stale validation, role-sum validation, presets, JSON export/import, active-game locks, three tabs sharing a stable backdrop and control palette while switching/scrolling, five viewport sizes, no overflow or external requests; ${out}`);
 } catch (error) {
   if (page) await page.screenshot({ path: path.join(out, "failure.png"), fullPage: true }).catch(() => {});
   console.error("Browser diagnostics:", JSON.stringify({ errors, httpFailures, externalRequests }, null, 2));

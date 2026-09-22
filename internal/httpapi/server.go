@@ -438,7 +438,21 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Unlock()
+	// Settings receipts survive cache eviction and process restarts. Check them
+	// before current validation, preset lookup or the active-game settings lock.
+	if req.Type == "saveConfig" || req.Type == "loadPreset" || req.Type == "savePreset" {
+		found, err := s.store.SettingsCommandApplied(ctx, req.CommandID)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		if found {
+			jsonOut(w, 200, json.RawMessage(`{"ok":true}`))
+			return
+		}
+	}
 	var err error
+	var applied bool
 	if s.lab != nil && s.lab.state().GameID != "" && s.lab.state().Phase != "GAME_OVER" && (req.Type == "saveConfig" || req.Type == "loadPreset" || req.Type == "startCalibration") {
 		http.Error(w, "настройки и калибровка активной тестовой партии не меняются", 400)
 		return
@@ -448,9 +462,9 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		var c config.GameConfig
 		c, err = config.Decode(req.Config)
 		if err == nil {
-			err = s.store.SaveConfig(ctx, c)
+			applied, err = s.store.SaveConfigCommand(ctx, req.CommandID, c)
 		}
-		if err == nil {
+		if err == nil && applied {
 			s.mu.Lock()
 			s.config = c
 			s.configRevision++
@@ -460,8 +474,8 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		c := s.config
 		s.mu.Unlock()
-		err = s.store.SavePreset(ctx, req.Name, c)
-		if err == nil {
+		applied, err = s.store.SavePresetCommand(ctx, req.CommandID, req.Name, c)
+		if err == nil && applied {
 			s.mu.Lock()
 			s.configRevision++
 			s.mu.Unlock()
@@ -477,8 +491,8 @@ func (s *Server) commandsHandler(w http.ResponseWriter, r *http.Request) {
 			err = errors.New("пресет не найден")
 			break
 		}
-		err = s.store.SaveConfig(ctx, c)
-		if err == nil {
+		applied, err = s.store.SaveConfigCommand(ctx, req.CommandID, c)
+		if err == nil && applied {
 			s.mu.Lock()
 			s.config = c
 			s.configRevision++

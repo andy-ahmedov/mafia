@@ -29,6 +29,7 @@ func Open(path string) (*Store, error) {
 		`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value BLOB NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS games (game_id TEXT PRIMARY KEY, revision INTEGER NOT NULL, status TEXT NOT NULL, snapshot BLOB NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS command_receipts (game_id TEXT NOT NULL, command_id TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(game_id, command_id))`,
+		`CREATE TABLE IF NOT EXISTS settings_command_receipts (command_id TEXT PRIMARY KEY)`,
 	} {
 		if _, err = db.Exec(q); err != nil {
 			db.Close()
@@ -93,6 +94,12 @@ func validName(name string) bool {
 	return true
 }
 func (s *Store) SavePreset(ctx context.Context, name string, c config.GameConfig) error {
+	if err := validatePreset(name, c); err != nil {
+		return err
+	}
+	return s.put(ctx, "preset:"+name, config.JSON(c))
+}
+func validatePreset(name string, c config.GameConfig) error {
 	if !validName(name) {
 		return errors.New("имя пресета: 1…40 символов без управляющих знаков")
 	}
@@ -102,7 +109,7 @@ func (s *Store) SavePreset(ctx context.Context, name string, c config.GameConfig
 	if issues := config.Validate(c); len(issues) > 0 {
 		return issues
 	}
-	return s.put(ctx, "preset:"+name, config.JSON(c))
+	return nil
 }
 func (s *Store) ListPresets(ctx context.Context) (map[string]config.GameConfig, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT key,value FROM settings WHERE key LIKE 'preset:%' ORDER BY key")
